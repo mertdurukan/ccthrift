@@ -87,6 +87,7 @@ function main(argv) {
     if (added.plugin && claude("uninstall", PLUGIN).status !== 0) {
       throw new Error(`Settings are restored, but the plugin is still there. Run: claude plugin uninstall ${PLUGIN}`);
     }
+    if (added.marketplace) claude("marketplace", "remove", "ponytail");
     rmSync(record);
     return console.log("Undone. Restart Claude Code.");
   }
@@ -108,7 +109,7 @@ function main(argv) {
   write(); // before settings.json, so an interrupted run can still be undone
   save(settings);
   if (names.includes("ponytail") && !settings.enabledPlugins?.[PLUGIN]) {
-    claude("marketplace", "add", "DietrichGebert/ponytail");
+    if (!settings.extraKnownMarketplaces?.ponytail && claude("marketplace", "add", "DietrichGebert/ponytail").status === 0) added.marketplace = true, write();
     const installed = claude("install", PLUGIN);
     if (installed.status === 0) added.plugin = true, write();
     else missing.ponytail = true, console.error(`ponytail was not installed: ${(installed.stderr || installed.stdout).trim()}`);
@@ -117,7 +118,7 @@ function main(argv) {
   for (const name of chosen) {
     console.log(missing[name] ? `skipped  ${name}: needs ${METHODS[name].needs}` : `applied  ${name}: ${METHODS[name].cost}`);
   }
-  console.log("\nRestart Claude Code. To go back: npx github:mertdurukan/ccthrift undo");
+  console.log("\nRestart Claude Code. To go back: npx --allow-git=all github:mertdurukan/ccthrift undo");
 }
 
 if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {

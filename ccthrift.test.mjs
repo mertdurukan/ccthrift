@@ -39,7 +39,7 @@ test("apply then undo gives back the user's own settings", () => {
   assert.match(readFileSync(join(dir, "calls"), "utf8"), /plugin install ponytail@ponytail/);
   assert.equal(run("undo").status, 0);
   assert.deepEqual(read(), MINE);
-  assert.match(readFileSync(join(dir, "calls"), "utf8"), /plugin uninstall ponytail@ponytail/);
+  assert.match(readFileSync(join(dir, "calls"), "utf8"), /plugin uninstall ponytail@ponytail[^]*marketplace remove ponytail/);
 });
 
 test("undo keeps what the user changed in between", () => {

@@ -3,7 +3,7 @@
 One command that makes Claude Code cheaper. One command to undo it. Every run behind the numbers is in this repo.
 
 ```bash
-npx github:mertdurukan/ccthrift
+npx --allow-git=all github:mertdurukan/ccthrift
 ```
 
 **Result: 36% lower cost, 42% fewer tokens, the same 30 of 30 tasks solved.**
@@ -29,6 +29,8 @@ npx github:mertdurukan/ccthrift
 
 `all` was cheaper in 30 of 30 matched runs (mean −37%, 95% interval −41% to −33%); `keep` in 26 of 30 (mean −12%, −15% to −8%).
 
+npm 12 refuses to run packages from GitHub without `--allow-git=all`.
+
 ## What it changes
 
 | Name | Change | What you give up |
@@ -45,16 +47,16 @@ RTK and Ponytail are other people's projects; the credit for them is theirs.
 Keep anything you need:
 
 ```bash
-npx github:mertdurukan/ccthrift --keep skills,subagents,memory
+npx --allow-git=all github:mertdurukan/ccthrift --keep skills,subagents,memory
 ```
 
 Go back:
 
 ```bash
-npx github:mertdurukan/ccthrift undo
+npx --allow-git=all github:mertdurukan/ccthrift undo
 ```
 
-It edits only `settings.json` in your Claude Code folder and writes down what it added in `ccthrift.json` next to it. Undo removes exactly that and leaves your other settings alone.
+It edits only `settings.json` in your Claude Code folder and writes down what it added in `ccthrift.json` next to it. Undo removes exactly that, and the plugin if this tool installed it; your other settings stay.
 
 ## Limits
 
