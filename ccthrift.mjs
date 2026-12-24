@@ -10,9 +10,9 @@ const PLUGIN = "ponytail@ponytail";
 
 /** `extra` methods are applied only when named with --with. */
 export const METHODS = {
-  cache5m: { env: { CLAUDE_CODE_PROMPT_CACHE_TTL: "5m" }, cost: "the prompt cache lives 5 minutes instead of an hour; the first message after a longer break costs more" },
   concise: { set: { outputStyle: "Concise" }, cost: "shorter answers" },
-  memory: { env: { CLAUDE_CODE_DISABLE_AUTO_MEMORY: "1" }, cost: "auto memory is not loaded or written; CLAUDE.md still is" },
+  cache5m: { extra: true, env: { CLAUDE_CODE_PROMPT_CACHE_TTL: "5m" }, cost: "cheaper only while you work without breaks: each message after a break of more than 5 minutes costs more" },
+  memory: { extra: true, env: { CLAUDE_CODE_DISABLE_AUTO_MEMORY: "1" }, cost: "auto memory is not loaded or written; CLAUDE.md still is" },
   skills: { extra: true, deny: ["Skill"], cost: "Claude no longer starts skills by itself; typing /skill-name still works" },
   subagents: { extra: true, deny: ["Agent", "Task"], cost: "Claude no longer starts subagents" },
   suggestions: { extra: true, env: { CLAUDE_CODE_ENABLE_PROMPT_SUGGESTION: "false" }, cost: "no grayed-out next-prompt suggestions" },

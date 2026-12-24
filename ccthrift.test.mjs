@@ -22,7 +22,7 @@ function setup(settings, commands = ["rtk", "claude"]) {
   return { dir, file, run, read: () => JSON.parse(readFileSync(file, "utf8")) };
 }
 
-const EVERYTHING = ["--with", "skills,subagents,suggestions,rtk,ponytail"];
+const EVERYTHING = ["--with", "cache5m,memory,skills,subagents,suggestions,rtk,ponytail"];
 
 const MINE = {
   model: "opus",
@@ -71,13 +71,13 @@ test("a plugin and hook the user already had are neither added nor removed", () 
 test("the default is the proven settings only", () => {
   const { run, read, dir } = setup({});
   run();
-  assert.deepEqual(read(), { env: { CLAUDE_CODE_PROMPT_CACHE_TTL: "5m", CLAUDE_CODE_DISABLE_AUTO_MEMORY: "1" }, outputStyle: "Concise" });
+  assert.deepEqual(read(), { outputStyle: "Concise" });
   assert.equal(existsSync(join(dir, "calls")) && /install/.test(readFileSync(join(dir, "calls"), "utf8")), false);
 });
 
 test("--keep leaves the named methods alone, missing tools are skipped", () => {
   const { run, read } = setup(undefined, []);
-  const { stdout } = run("--keep", "concise", "--with", "rtk,ponytail");
+  const { stdout } = run("--keep", "concise", "--with", "memory,rtk,ponytail");
   assert.match(stdout, /skipped {2}rtk/);
   assert.match(stdout, /skipped {2}ponytail/);
   assert.deepEqual(Object.keys(read()), ["env"]);
