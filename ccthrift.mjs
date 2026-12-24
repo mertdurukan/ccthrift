@@ -1,0 +1,126 @@
+#!/usr/bin/env node
+import { spawnSync } from "node:child_process";
+import { existsSync, mkdirSync, readFileSync, realpathSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { homedir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const RTK_HOOK = { matcher: "Bash", hooks: [{ type: "command", command: "rtk hook claude" }] };
+const PLUGIN = "ponytail@ponytail";
+
+export const METHODS = {
+  skills: { deny: ["Skill"], cost: "Claude no longer starts skills by itself; typing /skill-name still works" },
+  subagents: { deny: ["Agent", "Task"], cost: "Claude no longer starts subagents" },
+  memory: { env: { CLAUDE_CODE_DISABLE_AUTO_MEMORY: "1" }, cost: "auto memory is not loaded or written; CLAUDE.md still is" },
+  suggestions: { env: { CLAUDE_CODE_ENABLE_PROMPT_SUGGESTION: "false" }, cost: "no grayed-out next-prompt suggestions" },
+  rtk: { hook: RTK_HOOK, cost: "shell output reaches Claude compressed", needs: "rtk (https://github.com/rtk-ai/rtk)" },
+  ponytail: { plugin: PLUGIN, cost: "third-party plugin that makes Claude write less code", needs: "the claude command" },
+};
+
+/** Adds the methods to `settings` in place; returns only what was not there before, which is all `undo` removes. */
+export function apply(settings, names) {
+  const added = { deny: [], env: {}, hook: false };
+  for (const name of names) {
+    const { deny = [], env = {}, hook } = METHODS[name];
+    for (const tool of deny) {
+      const list = ((settings.permissions ??= {}).deny ??= []);
+      if (!list.includes(tool)) added.deny.push(tool), list.push(tool);
+    }
+    for (const [key, value] of Object.entries(env)) {
+      if (settings.env?.[key] === value) continue;
+      added.env[key] = settings.env?.[key] ?? null;
+      (settings.env ??= {})[key] = value;
+    }
+    if (hook && !JSON.stringify(settings.hooks?.PreToolUse ?? []).includes("rtk hook claude")) {
+      ((settings.hooks ??= {}).PreToolUse ??= []).push(hook);
+      added.hook = true;
+    }
+  }
+  return added;
+}
+
+export function revert(settings, added) {
+  const drop = (object, key) => { if (object?.[key] && !Object.keys(object[key]).length) delete object[key]; };
+  if (settings.permissions?.deny) {
+    settings.permissions.deny = settings.permissions.deny.filter((tool) => !added.deny.includes(tool));
+    if (added.deny.length) drop(settings.permissions, "deny"), drop(settings, "permissions");
+  }
+  for (const [key, before] of Object.entries(added.env)) {
+    if (!settings.env) break;
+    if (before === null) delete settings.env[key];
+    else settings.env[key] = before;
+    drop(settings, "env");
+  }
+  if (added.hook && settings.hooks?.PreToolUse) {
+    const ours = JSON.stringify(RTK_HOOK);
+    settings.hooks.PreToolUse = settings.hooks.PreToolUse.filter((group) => JSON.stringify(group) !== ours);
+    drop(settings.hooks, "PreToolUse"), drop(settings, "hooks");
+  }
+}
+
+const has = (command) => spawnSync(command, ["--version"], { shell: process.platform === "win32" }).status === 0;
+const claude = (...args) => spawnSync("claude", ["plugin", ...args], { encoding: "utf8", shell: process.platform === "win32" });
+
+function main(argv) {
+  const dir = process.env.CLAUDE_CONFIG_DIR ?? join(homedir(), ".claude");
+  const file = join(dir, "settings.json");
+  const record = join(dir, "ccthrift.json");
+  const load = () => {
+    if (!existsSync(file)) return {};
+    try { return JSON.parse(readFileSync(file, "utf8")); }
+    catch (error) { throw new Error(`${file} is not valid JSON, nothing was changed: ${error.message}`); }
+  };
+  const save = (settings) => {
+    mkdirSync(dir, { recursive: true });
+    const target = existsSync(file) ? realpathSync(file) : file; // settings.json is often a dotfiles symlink
+    writeFileSync(`${target}.ccthrift-tmp`, JSON.stringify(settings, null, 2) + "\n", { mode: 0o600 });
+    renameSync(`${target}.ccthrift-tmp`, target);
+  };
+
+  const [command = "apply", ...rest] = argv[0]?.startsWith("--") ? ["apply", ...argv] : argv;
+  if (command === "undo") {
+    if (!existsSync(record)) return console.log("Nothing to undo.");
+    const added = JSON.parse(readFileSync(record, "utf8"));
+    const settings = load();
+    revert(settings, added);
+    save(settings);
+    if (added.plugin && claude("uninstall", PLUGIN).status !== 0) {
+      throw new Error(`Settings are restored, but the plugin is still there. Run: claude plugin uninstall ${PLUGIN}`);
+    }
+    rmSync(record);
+    return console.log("Undone. Restart Claude Code.");
+  }
+
+  const keep = rest[0] === "--keep" ? (rest[1] ?? "").split(",") : [];
+  const unknown = keep.filter((name) => !METHODS[name]);
+  if (command !== "apply" || (rest.length && (rest[0] !== "--keep" || rest.length !== 2)) || unknown.length) {
+    throw new Error(`Usage: ccthrift [apply] [--keep ${Object.keys(METHODS).join(",")}] | ccthrift undo`);
+  }
+  if (existsSync(record)) throw new Error("Already applied. Run `ccthrift undo` first to change the choice.");
+
+  const settings = load();
+  const missing = { rtk: !has("rtk"), ponytail: !has("claude") };
+  const chosen = Object.keys(METHODS).filter((name) => !keep.includes(name));
+  const names = chosen.filter((name) => !missing[name]);
+  const added = apply(settings, names);
+  const write = () => writeFileSync(record, JSON.stringify(added, null, 2) + "\n");
+  mkdirSync(dir, { recursive: true });
+  write(); // before settings.json, so an interrupted run can still be undone
+  save(settings);
+  if (names.includes("ponytail") && !settings.enabledPlugins?.[PLUGIN]) {
+    claude("marketplace", "add", "DietrichGebert/ponytail");
+    const installed = claude("install", PLUGIN);
+    if (installed.status === 0) added.plugin = true, write();
+    else missing.ponytail = true, console.error(`ponytail was not installed: ${(installed.stderr || installed.stdout).trim()}`);
+  }
+
+  for (const name of chosen) {
+    console.log(missing[name] ? `skipped  ${name}: needs ${METHODS[name].needs}` : `applied  ${name}: ${METHODS[name].cost}`);
+  }
+  console.log("\nRestart Claude Code. To go back: npx github:mertdurukan/ccthrift undo");
+}
+
+if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  try { main(process.argv.slice(2)); }
+  catch (error) { console.error(error.message); process.exitCode = 1; }
+}

@@ -1,0 +1,1 @@
+Implement parse(text) in config.js so that it follows SPEC.md exactly. Change only config.js. Check your work with node before you finish.

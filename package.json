@@ -1,0 +1,12 @@
+{
+  "name": "ccthrift",
+  "version": "0.1.0",
+  "description": "One command that applies every Claude Code cost setting we measured and kept. One command to undo it.",
+  "type": "module",
+  "bin": { "ccthrift": "ccthrift.mjs" },
+  "files": ["ccthrift.mjs"],
+  "scripts": { "test": "node --test ccthrift.test.mjs" },
+  "engines": { "node": ">=20" },
+  "repository": "github:mertdurukan/ccthrift",
+  "license": "MIT"
+}

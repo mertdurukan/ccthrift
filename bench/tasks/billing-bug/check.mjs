@@ -1,0 +1,13 @@
+import assert from "node:assert/strict";
+import { pathToFileURL } from "node:url";
+const { invoice } = await import(pathToFileURL(`${process.argv[2]}/src/invoice.js`));
+const one = (id, quantity, code) => invoice([{ id, quantity }], code);
+assert.equal(one("pen", 1, "SPRING15").discount, 30);
+assert.equal(one("book", 1, "VIP7").discount, 91);
+assert.equal(one("book", 1, "SPRING15").discount, 194);
+assert.equal(one("book", 1, "vip7").discount, 91, "lower-case code");
+assert.equal(one("pen", 1, "fiver").discount, 199);
+assert.equal(one("pen", 1).discount, 0, "no code");
+assert.equal(one("pen", 1, "nope").discount, 0);
+assert.equal(one("pen", 1).tax, 15, "tax must still round down");
+assert.equal(one("desk", 1).tax, 1519, "tax must still round down");

@@ -1,0 +1,1 @@
+Customers report that some invoices with a percentage discount are one cent off, and that a discount code entered in lower case is ignored. Find the causes and fix them in src/. Do not change the tests. Run `node --test` before you finish.

@@ -1,0 +1,1 @@
+Add transfers between accounts: a `transfer(from, to, cents, date)` method on Ledger that moves money or changes nothing, a `transfer FROM TO AMOUNT DATE` command in src/cli.js, and transfers in the monthly report as "transfer in" and "transfer out" rows, not as income or spending. Follow the existing style, add tests, and run `node --test` before you finish.
