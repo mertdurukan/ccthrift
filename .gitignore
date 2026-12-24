@@ -1,3 +1,5 @@
 node_modules/
 bench/raw/
 bench/pilot.ndjson
+bench/pilot*.ndjson
+bench/pilot-table.txt
