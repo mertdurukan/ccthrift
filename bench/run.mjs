@@ -1,7 +1,8 @@
-// Usage: node bench/run.mjs OUT.ndjson --suite small|django|session --arms stock,all --ponytail DIR [--pairs 10] [--jobs 3] [--model claude-sonnet-5-6] [--only ID,ID]
+// Usage: node bench/run.mjs OUT.ndjson --suite small|django|session|breaks --arms stock,all --ponytail DIR [--pairs 10] [--jobs 3] [--model claude-sonnet-5-6] [--only ID,ID]
 //   small    three small projects (bench/tasks), one session each
 //   django   real bugs in Django, one session each (run bench/django/setup.mjs first)
 //   session  the ten Django bugs one after another in a single session
+//   breaks   the first four Django bugs in a single session, with a six-minute break before each next one
 // The model never sees the checks that judge it. Your own settings, plugins and MCP servers are left out of every arm.
 // This spends real usage. A second call with the same OUT continues where it stopped. The copies stay in the temporary folder.
 // CLAUDE_BIN picks another claude binary.
@@ -50,11 +51,12 @@ const suites = {
   small: () => readdirSync(TASKS).map(small),
   django: () => issues.map((issue) => django(issue.id, [issue])),
   session: () => [django("session", issues)],
+  breaks: () => [{ ...django("breaks", issues.slice(0, 4)), pause: 360_000 }],
 };
 const tasks = suites[values.suite]().filter((task) => !values.only || values.only.split(",").includes(task.id));
 
 /** One session; the next prompt goes in when the previous one is answered. */
-function claude(cwd, env, args, prompts) {
+function claude(cwd, env, args, prompts, pause = 0) {
   return new Promise((resolve) => {
     const child = spawn(process.env.CLAUDE_BIN ?? "claude", args, { cwd, env, timeout: 3_600_000 });
     const events = [];
@@ -71,7 +73,7 @@ function claude(cwd, env, args, prompts) {
       for (const line of lines.filter((text) => text.startsWith("{"))) {
         const event = JSON.parse(line);
         events.push(event);
-        if (event.type === "result") next();
+        if (event.type === "result") setTimeout(next, waiting.length ? pause : 0);
       }
     });
     child.stderr.on("data", (part) => (errors += part));
@@ -93,7 +95,7 @@ async function attempt({ task, arm, pair }) {
     "--allowedTools", "Bash", "Read", "Edit", "Write", "Glob", "Grep", "Agent", "Task", "Skill"];
   if (ARMS[arm].ponytail) args.push("--plugin-dir", values.ponytail);
   const started = Date.now();
-  const { events, errors } = await claude(repo, task.env(repo), args, task.prompts);
+  const { events, errors } = await claude(repo, task.env(repo), args, task.prompts, task.pause);
   const seconds = (Date.now() - started) / 1000;
   writeFileSync(join(raw, `${task.id}-${arm}-${pair}.jsonl`), events.map((event) => JSON.stringify(event)).join("\n"));
   const results = events.filter((event) => event.type === "result");
