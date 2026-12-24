@@ -1,100 +1,148 @@
 # ccthrift
 
-One command that makes Claude Code cheaper. One command to undo it. Every run behind the numbers is in this repo.
+Which Claude Code settings really lower the cost? I measured ten of them on real Django bugs. Most saved nothing. One command applies what held up, one command undoes it, and every run is in this repo.
 
 ```bash
 npx --allow-git=all github:mertdurukan/ccthrift
 ```
 
-**Result on three small projects: 35% lower cost, 42% fewer tokens, the same 30 of 30 tasks solved.** Large projects gain less, see [Limits](#limits).
+This turns on one setting: the built-in `Concise` answer style.
 
-| Task | Setup | Passed | Cost | Cost change | Token change | Time change |
-|---|---|---|---|---|---|---|
-| billing-bug | stock | 10/10 | $0.106 median | – | – | – |
-| billing-bug | all | 10/10 | $0.063 median | −40% | −26% | −12% |
-| billing-bug | keep | 10/10 | $0.090 median | −15% | −8% | −7% |
-| config-spec | stock | 10/10 | $0.206 median | – | – | – |
-| config-spec | all | 10/10 | $0.150 median | −27% | −55% | −5% |
-| config-spec | keep | 10/10 | $0.180 median | −13% | −27% | 0% |
-| ledger-feature | stock | 10/10 | $0.134 median | – | – | – |
-| ledger-feature | all | 10/10 | $0.074 median | −45% | −35% | −26% |
-| ledger-feature | keep | 10/10 | $0.119 median | −11% | −7% | −9% |
-| **all tasks** | stock | 30/30 | $4.45 sum | – | – | – |
-| **all tasks** | all | 30/30 | $2.89 sum | −35% | −42% | −12% |
-| **all tasks** | keep | 30/30 | $3.98 sum | −11% | −16% | +2% |
+| Work | Cost with ccthrift | 95% interval | Matched runs |
+|---|---|---|---|
+| Django bugs, one session each | **−13%** | −18% to −8% | 50 |
+| Ten Django bugs in one long session | −10% | −26% to +7% | 3 |
+| Four bugs with six-minute breaks | −12% | −26% to +1% | 4 |
+| Three small projects | −4% | −7% to −1% | 30 |
 
-- **stock**: Claude Code as it ships.
-- **all**: the default of this tool.
-- **keep**: `--keep skills,subagents`, for people who need Claude to start those by itself.
+It solved as many tasks as stock Claude Code in every row. The long-session and break rows have few runs, so their intervals include zero.
 
-`all` was cheaper in 30 of 30 matched runs (mean −37%, 95% interval −41% to −33%); `keep` in 26 of 30 (mean −11%, −14% to −8%).
-
-npm 12 refuses to run packages from GitHub without `--allow-git=all`.
-
-## What it changes
-
-| Name | Change | What you give up |
-|---|---|---|
-| `skills` | denies the `Skill` tool | Claude no longer starts skills by itself; `/skill-name` still works |
-| `subagents` | denies `Agent` and `Task` | Claude no longer starts subagents |
-| `memory` | `CLAUDE_CODE_DISABLE_AUTO_MEMORY=1` | auto memory is not loaded or written; `CLAUDE.md` still is |
-| `suggestions` | `CLAUDE_CODE_ENABLE_PROMPT_SUGGESTION=false` | the grayed-out next prompt |
-| `rtk` | adds the [RTK](https://github.com/rtk-ai/rtk) hook, if `rtk` is installed | shell output reaches Claude compressed |
-| `ponytail` | installs the [Ponytail](https://github.com/DietrichGebert/ponytail) plugin | Claude writes less code, in that plugin's style |
-
-RTK and Ponytail are other people's projects; the credit for them is theirs.
-
-Keep anything you need:
+## If you work without breaks
 
 ```bash
-npx --allow-git=all github:mertdurukan/ccthrift --keep skills,subagents,memory
+npx --allow-git=all github:mertdurukan/ccthrift --with cache5m,memory
 ```
 
-Go back:
+| Work | Cost | 95% interval | Matched runs |
+|---|---|---|---|
+| Three small projects | **−29%** | −33% to −23% | 30 |
+| Ten Django bugs in one long session | **−28%** | −40% to −8% | 3 |
+
+Most of this comes from `cache5m`, and it can turn against you. On a Claude subscription the prompt cache lives for an hour; `cache5m` makes it five minutes, which is cheaper to write. If you pause for longer than five minutes, everything is written again: **with six-minute breaks the cost rose by 35%** (+26% to +47%, 4 runs). That is why it is off by default. With an API key five minutes is already the default, so `cache5m` changes nothing there.
+
+## What saved nothing
+
+Each setting alone, against stock Claude Code on ten Django bugs, two runs per bug:
+
+| Setting | Cost | 95% interval |
+|---|---|---|
+| 5-minute cache, no breaks (`cache5m`) | −18% | −23% to −12% |
+| `Concise` answers (`concise`) | −10% | −15% to −4% |
+| Auto memory off (`memory`) | −5% | −12% to +1% |
+| Low effort | −2% | −11% to +9% |
+| Skills and subagents off (`skills`, `subagents`) | −1% | −11% to +12% |
+| [Ponytail](https://github.com/DietrichGebert/ponytail) (`ponytail`) | +1% | −6% to +8% |
+| *Stock again, to show the noise* | +1% | −5% to +7% |
+| Bash output capped at 8,000 characters | +4% | −5% to +15% |
+| [RTK](https://github.com/rtk-ai/rtk) (`rtk`) | +5% | 0% to +11% |
+| Medium effort | +6% | −1% to +14% |
+
+In the long session:
+
+| Setting | Cost | 95% interval | Matched runs |
+|---|---|---|---|
+| Compacting early, at 100,000 tokens | +22% | +1% to +42% | 3 |
+| Auto memory off | +3% | 0% to +6% | 3 |
+
+**Small projects are different.** There, skills, subagents, memory and suggestions off plus RTK and Ponytail together cost 23% less (−32% to −11%, 30 runs). On Django the parts of that bundle showed no clear gain. RTK and Ponytail may still be worth using for reasons other than cost.
+
+## Does your language matter?
+
+Text in other languages takes more tokens. The same bug report:
+
+| Language | Tokens | Against English |
+|---|---|---|
+| English | 129 | – |
+| Chinese | 143 | +11% |
+| Spanish | 175 | +36% |
+| Japanese | 176 | +36% |
+| Turkish | 230 | +78% |
+| German | 230 | +78% |
+
+In real work the difference mostly disappears, because what you and Claude write to each other is a small part of the cost. Ten Django bugs, three runs each:
+
+| Request and answer | Cost against English | 95% interval |
+|---|---|---|
+| Chinese | +4% | −1% to +10% |
+| Turkish | +7% | −2% to +15% |
+| Turkish, but told to work in English | +14% | +5% to +25% |
+
+So write in your own language. Asking Claude to work in English in between made it more expensive, not cheaper.
+
+## Options
+
+| Name | On by default | Change | What you give up |
+|---|---|---|---|
+| `concise` | yes | `outputStyle: "Concise"` | longer answers |
+| `cache5m` | no | `CLAUDE_CODE_PROMPT_CACHE_TTL=5m` | cheap breaks, see above |
+| `memory` | no | `CLAUDE_CODE_DISABLE_AUTO_MEMORY=1` | auto memory is not loaded or written; `CLAUDE.md` still is |
+| `skills` | no | denies the `Skill` tool | Claude no longer starts skills by itself; `/skill-name` still works |
+| `subagents` | no | denies `Agent` and `Task` | Claude no longer starts subagents |
+| `suggestions` | no | `CLAUDE_CODE_ENABLE_PROMPT_SUGGESTION=false` | the grayed-out next prompt; its saving is not measured |
+| `rtk` | no | adds the RTK hook, if `rtk` is installed | shell output reaches Claude compressed |
+| `ponytail` | no | installs the Ponytail plugin | Claude writes less code, in that plugin's style |
+
+`--with NAME,NAME` adds, `--keep NAME,NAME` leaves one alone. Go back with:
 
 ```bash
 npx --allow-git=all github:mertdurukan/ccthrift undo
 ```
 
-It edits only `settings.json` in your Claude Code folder and writes down what it added in `ccthrift.json` next to it. Undo removes exactly that, and the plugin if this tool installed it; your other settings stay.
+It edits only `settings.json` in your Claude Code folder and notes what it added in `ccthrift.json` next to it. Undo takes exactly that back, and the plugin if this tool installed it. npm 12 refuses to run packages from GitHub without `--allow-git=all`.
 
-## Limits
+## How it was measured
 
-- Three small tasks, one model (`claude-sonnet-5-6`), Claude Code 2.1.206, 24 December 2026. 
-- Pilot on Django (Claude Code 2.1.358, one run each): the ten-bug session cost 11% less, and single bugs between 20% less and 51% more. The full measurement is still open.
-- No run used a subagent or a skill, in any setup. If your work depends on them, use `keep`.
-- `suggestions` is not part of the measured gain: suggestions are already off in `claude -p`, which the benchmark uses.
-- The benchmark measures the methods together, not each one's share.
-- Costs are computed from the token counts at list price ($2 input, $10 output, $0.10 cache read, $4 one-hour cache write per million), because Claude Code 2.1.206 did not know the price of this model yet. On a subscription they stand for usage, not money.
+- Each run is a real `claude -p` session on a fresh copy of the project. Hidden tests judge the result; Claude never sees them. For Django these are the tests of the real fix, on ten bugs fixed after 20 October 2026.
+- Every setup runs next to a stock run of the same task. The percentage is the mean of those pairs, with a bootstrap interval.
+- 633 runs on 24 and 25 December 2026, `claude-sonnet-5-6`, Claude Code 2.1.358, on a subscription. At list price they come to $152. On a subscription, cost stands for usage, not money.
 
-## Tried and left out
+**Limits**
 
-Measured earlier in a private setup, so take these as leads:
-
-| Method | Cost | Why it is out |
-|---|---|---|
-| Denying 16 more built-in tools | +12% | cached tool definitions are cheap, and Claude took extra search turns |
-| TokenEconomizer | +18% | nothing it learned in 10 sessions was used |
-| Graphify code graph | −33% to +99% | the spread between runs was larger than any gain |
-| Low effort | −1% | no real gain on a short task |
+- One model and two kinds of project. Your work may differ.
+- `concise` was picked from the single-setting test and then measured again in new runs; the first table shows only the new runs.
+- One Django bug (`xor-joins`) was never solved in any setup.
+- I do not report time: up to 14 sessions ran at once.
+- An earlier round on Claude Code 2.1.206 ([runs.ndjson](bench/runs.ndjson)) gave the small-project bundle 37%. The newer version gives 23%, so expect these numbers to move with releases.
 
 ## Check it yourself
 
-This spends real usage: the 90 runs above cost about $11 at list price.
+This spends real usage.
 
 ```bash
-git clone https://github.com/DietrichGebert/ponytail /tmp/ponytail
+git clone https://github.com/mertdurukan/ccthrift && cd ccthrift
 ```
 
 ```bash
-node bench/run.mjs my-runs.ndjson --suite small --arms stock,all --ponytail /tmp/ponytail
+node bench/django/setup.mjs
+```
+
+```bash
+node bench/run.mjs my-runs.ndjson --suite django --arms stock,concise --pairs 2
 ```
 
 ```bash
 node bench/report.mjs my-runs.ndjson
 ```
 
-Our runs: [bench/runs.ndjson](bench/runs.ndjson). A hidden check that the model never sees judges each task ([bench/tasks](bench/tasks)).
+| Runs | File |
+|---|---|
+| Single settings on Django | [screen-django.ndjson](bench/screen-django.ndjson) |
+| Long session | [session.ndjson](bench/session.ndjson), [final-session.ndjson](bench/final-session.ndjson) |
+| Session with breaks | [breaks.ndjson](bench/breaks.ndjson), [final-breaks.ndjson](bench/final-breaks.ndjson) |
+| Language | [language.ndjson](bench/language.ndjson), token counts: `node bench/language.mjs` |
+| Final test | [final-django.ndjson](bench/final-django.ndjson), [final-small.ndjson](bench/final-small.ndjson) |
+
+All setups are in [bench/arms.mjs](bench/arms.mjs). Measured a setting I missed, or got another result? Open an issue with your `.ndjson` file.
 
 ## License
 

@@ -1,7 +1,7 @@
 {
   "name": "ccthrift",
-  "version": "0.1.0",
-  "description": "One command that applies every Claude Code cost setting we measured and kept. One command to undo it.",
+  "version": "0.2.0",
+  "description": "Claude Code cost settings, each one measured. One command applies what held up, one command undoes it.",
   "type": "module",
   "bin": { "ccthrift": "ccthrift.mjs" },
   "files": ["ccthrift.mjs"],

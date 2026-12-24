@@ -29,7 +29,7 @@ const { values, positionals: [out] } = parseArgs({
 });
 const arms = values.arms.split(",");
 if (!out || arms.some((arm) => !ARMS[arm])) throw new Error("see the usage lines in bench/run.mjs");
-if (spawnSync("rtk", ["--version"]).status !== 0) throw new Error("rtk is not on PATH");
+if (arms.some((arm) => ARMS[arm].settings.hooks) && spawnSync("rtk", ["--version"]).status !== 0) throw new Error("rtk is not on PATH");
 if (arms.some((arm) => ARMS[arm].ponytail) && !existsSync(join(values.ponytail ?? "", ".claude-plugin"))) {
   throw new Error("--ponytail must be a clone of DietrichGebert/ponytail");
 }
