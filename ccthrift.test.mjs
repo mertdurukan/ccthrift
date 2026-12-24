@@ -22,8 +22,11 @@ function setup(settings, commands = ["rtk", "claude"]) {
   return { dir, file, run, read: () => JSON.parse(readFileSync(file, "utf8")) };
 }
 
+const EVERYTHING = ["--with", "skills,subagents,suggestions,rtk,ponytail"];
+
 const MINE = {
   model: "opus",
+  outputStyle: "Explanatory",
   permissions: { deny: ["Agent", "WebFetch"], allow: ["Bash(ls)"] },
   env: { CLAUDE_CODE_DISABLE_AUTO_MEMORY: "0", FOO: "1" },
   hooks: { PreToolUse: [{ matcher: "Edit", hooks: [{ type: "command", command: "mine" }] }] },
@@ -31,8 +34,10 @@ const MINE = {
 
 test("apply then undo gives back the user's own settings", () => {
   const { run, read, dir } = setup(MINE);
-  assert.equal(run().status, 0);
+  assert.equal(run(...EVERYTHING).status, 0);
   const now = read();
+  assert.equal(now.outputStyle, "Concise");
+  assert.equal(now.env.CLAUDE_CODE_PROMPT_CACHE_TTL, "5m");
   assert.deepEqual(now.permissions.deny, ["Agent", "WebFetch", "Skill", "Task"]);
   assert.equal(now.env.CLAUDE_CODE_DISABLE_AUTO_MEMORY, "1");
   assert.equal(now.hooks.PreToolUse.length, 2);
@@ -56,16 +61,23 @@ test("a plugin and hook the user already had are neither added nor removed", () 
     hooks: { PreToolUse: [{ matcher: "Bash", hooks: [{ type: "command", command: "rtk hook claude" }] }] },
   };
   const { run, read, dir } = setup(own);
-  run();
+  run(...EVERYTHING);
   assert.equal(read().hooks.PreToolUse.length, 1);
   run("undo");
   assert.deepEqual(read(), own);
   assert.doesNotMatch(readFileSync(join(dir, "calls"), "utf8"), /install/);
 });
 
+test("the default is the proven settings only", () => {
+  const { run, read, dir } = setup({});
+  run();
+  assert.deepEqual(read(), { env: { CLAUDE_CODE_PROMPT_CACHE_TTL: "5m", CLAUDE_CODE_DISABLE_AUTO_MEMORY: "1" }, outputStyle: "Concise" });
+  assert.equal(existsSync(join(dir, "calls")) && /install/.test(readFileSync(join(dir, "calls"), "utf8")), false);
+});
+
 test("--keep leaves the named methods alone, missing tools are skipped", () => {
   const { run, read } = setup(undefined, []);
-  const { stdout } = run("--keep", "skills,subagents");
+  const { stdout } = run("--keep", "concise", "--with", "rtk,ponytail");
   assert.match(stdout, /skipped {2}rtk/);
   assert.match(stdout, /skipped {2}ponytail/);
   assert.deepEqual(Object.keys(read()), ["env"]);
@@ -80,8 +92,10 @@ test("invalid JSON, a second apply and a typo change nothing", () => {
   twice.run();
   const before = readFileSync(twice.file, "utf8");
   assert.equal(twice.run().status, 1);
-  assert.equal(twice.run("--keep", "skils").status, 1);
   assert.equal(readFileSync(twice.file, "utf8"), before);
+  const typo = setup({});
+  for (const args of [["--keep", "memry"], ["--with"], ["--wiht", "rtk"]]) assert.match(typo.run(...args).stderr, /Usage/);
+  assert.deepEqual(typo.read(), {});
 });
 
 test("runs through the symlink npx makes", () => {
@@ -89,5 +103,5 @@ test("runs through the symlink npx makes", () => {
   symlinkSync(CLI, join(dir, "link"));
   const env = { CLAUDE_CONFIG_DIR: dir, PATH: `${dir}:${dirname(process.execPath)}`, HOME: dir };
   assert.equal(spawnSync(process.execPath, [join(dir, "link")], { env }).status, 0);
-  assert.match(readFileSync(file, "utf8"), /Skill/);
+  assert.match(readFileSync(file, "utf8"), /Concise/);
 });

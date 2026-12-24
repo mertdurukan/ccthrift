@@ -8,20 +8,23 @@ import { fileURLToPath } from "node:url";
 const RTK_HOOK = { matcher: "Bash", hooks: [{ type: "command", command: "rtk hook claude" }] };
 const PLUGIN = "ponytail@ponytail";
 
+/** `extra` methods are applied only when named with --with. */
 export const METHODS = {
-  skills: { deny: ["Skill"], cost: "Claude no longer starts skills by itself; typing /skill-name still works" },
-  subagents: { deny: ["Agent", "Task"], cost: "Claude no longer starts subagents" },
+  cache5m: { env: { CLAUDE_CODE_PROMPT_CACHE_TTL: "5m" }, cost: "the prompt cache lives 5 minutes instead of an hour; the first message after a longer break costs more" },
+  concise: { set: { outputStyle: "Concise" }, cost: "shorter answers" },
   memory: { env: { CLAUDE_CODE_DISABLE_AUTO_MEMORY: "1" }, cost: "auto memory is not loaded or written; CLAUDE.md still is" },
-  suggestions: { env: { CLAUDE_CODE_ENABLE_PROMPT_SUGGESTION: "false" }, cost: "no grayed-out next-prompt suggestions" },
-  rtk: { hook: RTK_HOOK, cost: "shell output reaches Claude compressed", needs: "rtk (https://github.com/rtk-ai/rtk)" },
-  ponytail: { plugin: PLUGIN, cost: "third-party plugin that makes Claude write less code", needs: "the claude command" },
+  skills: { extra: true, deny: ["Skill"], cost: "Claude no longer starts skills by itself; typing /skill-name still works" },
+  subagents: { extra: true, deny: ["Agent", "Task"], cost: "Claude no longer starts subagents" },
+  suggestions: { extra: true, env: { CLAUDE_CODE_ENABLE_PROMPT_SUGGESTION: "false" }, cost: "no grayed-out next-prompt suggestions" },
+  rtk: { extra: true, hook: RTK_HOOK, cost: "shell output reaches Claude compressed", needs: "rtk (https://github.com/rtk-ai/rtk)" },
+  ponytail: { extra: true, plugin: PLUGIN, cost: "third-party plugin that makes Claude write less code", needs: "the claude command" },
 };
 
 /** Adds the methods to `settings` in place; returns only what was not there before, which is all `undo` removes. */
 export function apply(settings, names) {
-  const added = { deny: [], env: {}, hook: false };
+  const added = { deny: [], env: {}, set: {}, hook: false };
   for (const name of names) {
-    const { deny = [], env = {}, hook } = METHODS[name];
+    const { deny = [], env = {}, set = {}, hook } = METHODS[name];
     for (const tool of deny) {
       const list = ((settings.permissions ??= {}).deny ??= []);
       if (!list.includes(tool)) added.deny.push(tool), list.push(tool);
@@ -30,6 +33,11 @@ export function apply(settings, names) {
       if (settings.env?.[key] === value) continue;
       added.env[key] = settings.env?.[key] ?? null;
       (settings.env ??= {})[key] = value;
+    }
+    for (const [key, value] of Object.entries(set)) {
+      if (settings[key] === value) continue;
+      added.set[key] = settings[key] ?? null;
+      settings[key] = value;
     }
     if (hook && !JSON.stringify(settings.hooks?.PreToolUse ?? []).includes("rtk hook claude")) {
       ((settings.hooks ??= {}).PreToolUse ??= []).push(hook);
@@ -50,6 +58,10 @@ export function revert(settings, added) {
     if (before === null) delete settings.env[key];
     else settings.env[key] = before;
     drop(settings, "env");
+  }
+  for (const [key, before] of Object.entries(added.set)) {
+    if (before === null) delete settings[key];
+    else settings[key] = before;
   }
   if (added.hook && settings.hooks?.PreToolUse) {
     const ours = JSON.stringify(RTK_HOOK);
@@ -92,16 +104,19 @@ function main(argv) {
     return console.log("Undone. Restart Claude Code.");
   }
 
-  const keep = rest[0] === "--keep" ? (rest[1] ?? "").split(",") : [];
-  const unknown = keep.filter((name) => !METHODS[name]);
-  if (command !== "apply" || (rest.length && (rest[0] !== "--keep" || rest.length !== 2)) || unknown.length) {
-    throw new Error(`Usage: ccthrift [apply] [--keep ${Object.keys(METHODS).join(",")}] | ccthrift undo`);
+  const usage = `Usage: ccthrift [apply] [--keep NAME,NAME] [--with NAME,NAME] | ccthrift undo\nNames: ${Object.keys(METHODS).join(", ")}`;
+  const picked = { "--keep": [], "--with": [] };
+  if (command !== "apply" || rest.length % 2) throw new Error(usage);
+  for (let i = 0; i < rest.length; i += 2) {
+    const names = rest[i + 1].split(",");
+    if (!picked[rest[i]] || names.some((name) => !METHODS[name])) throw new Error(usage);
+    picked[rest[i]] = names;
   }
   if (existsSync(record)) throw new Error("Already applied. Run `ccthrift undo` first to change the choice.");
 
   const settings = load();
   const missing = { rtk: !has("rtk"), ponytail: !has("claude") };
-  const chosen = Object.keys(METHODS).filter((name) => !keep.includes(name));
+  const chosen = Object.keys(METHODS).filter((name) => (!METHODS[name].extra || picked["--with"].includes(name)) && !picked["--keep"].includes(name));
   const names = chosen.filter((name) => !missing[name]);
   const added = apply(settings, names);
   const write = () => writeFileSync(record, JSON.stringify(added, null, 2) + "\n");
