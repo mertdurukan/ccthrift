@@ -25,4 +25,8 @@ export const ARMS = {
   low: settings({ effortLevel: "low" }),
   compact: settings({ autoCompactWindow: 100000 }),
   haikuagents: settings({ env: { CLAUDE_CODE_SUBAGENT_MODEL: "haiku", CLAUDE_CODE_SUBAGENT_MODEL_FORCE: "1" } }),
+  // The request in another language; "In" arms still work in English and only answer in that language
+  turkish: { settings: {}, language: "tr" },
+  chinese: { settings: {}, language: "zh" },
+  turkishIn: { settings: {}, language: "tr", suffix: "Work in English: think, plan, write code, comments and commands in English. Write only your final answer in Turkish." },
 };

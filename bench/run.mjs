@@ -12,6 +12,7 @@ import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
 import { parseArgs } from "node:util";
 import { ARMS } from "./arms.mjs";
+import { REPORTS } from "./django/reports.mjs";
 import { CACHE, env as djangoEnv, judge } from "./django/judge.mjs";
 
 const { values, positionals: [out] } = parseArgs({
@@ -37,11 +38,16 @@ const raw = join(import.meta.dirname, "raw", basename(out, ".ndjson"));
 mkdirSync(raw, { recursive: true });
 
 const issues = JSON.parse(readFileSync(join(import.meta.dirname, "django/issues.json"), "utf8"));
-const ask = (issue) => `${issue.report}\n\nFind the cause in this Django checkout, fix it and add a test. Run the tests with \`cd tests && python runtests.py ${issue.labels[0]}\`.`;
-const django = (id, list) => ({ id, from: join(CACHE, "base"), env: djangoEnv, prompts: list.map(ask),
+const ask = (issue, arm) => {
+  const other = REPORTS[arm.language];
+  const text = other ? other.ask(other[issue.id], issue.labels[0]) : english(issue);
+  return arm.suffix ? `${text}\n\n${arm.suffix}` : text;
+};
+const english = (issue) => `${issue.report}\n\nFind the cause in this Django checkout, fix it and add a test. Run the tests with \`cd tests && python runtests.py ${issue.labels[0]}\`.`;
+const django = (id, list) => ({ id, from: join(CACHE, "base"), env: djangoEnv, prompts: (arm) => list.map((issue) => ask(issue, arm)),
   judge: (repo) => Promise.all(list.map(async (issue) => ({ id: issue.id, ...(await judge(repo, issue)) }))) });
 const small = (id) => ({
-  id, from: join(TASKS, id, "repo"), env: () => process.env, prompts: [readFileSync(join(TASKS, id, "prompt.txt"), "utf8")],
+  id, from: join(TASKS, id, "repo"), env: () => process.env, prompts: () => [readFileSync(join(TASKS, id, "prompt.txt"), "utf8")],
   judge: async (repo) => {
     const verdict = spawnSync(process.execPath, [join(TASKS, id, "check.mjs"), repo], { encoding: "utf8", timeout: 30_000 });
     return [{ id, accepted: verdict.status === 0, why: verdict.status === 0 ? undefined : verdict.stderr.split("\n").find((line) => /Error/.test(line)) }];
@@ -90,18 +96,19 @@ async function attempt({ task, arm, pair }) {
       spawnSync("git", args, { cwd: repo });
     }
   }
+  const prompts = task.prompts(ARMS[arm]);
   const args = ["-p", "--model", values.model, "--input-format", "stream-json", "--output-format", "stream-json", "--verbose",
     "--setting-sources", "", "--strict-mcp-config", "--settings", JSON.stringify(ARMS[arm].settings),
     "--allowedTools", "Bash", "Read", "Edit", "Write", "Glob", "Grep", "Agent", "Task", "Skill"];
   if (ARMS[arm].ponytail) args.push("--plugin-dir", values.ponytail);
   const started = Date.now();
-  const { events, errors } = await claude(repo, task.env(repo), args, task.prompts, task.pause);
+  const { events, errors } = await claude(repo, task.env(repo), args, prompts, task.pause);
   const seconds = (Date.now() - started) / 1000;
   writeFileSync(join(raw, `${task.id}-${arm}-${pair}.jsonl`), events.map((event) => JSON.stringify(event)).join("\n"));
   const results = events.filter((event) => event.type === "result");
   const last = results.at(-1);
-  if (results.length < task.prompts.length || results.some((result) => result.is_error)) {
-    console.error(`${task.id} ${arm} ${pair}: ${results.length}/${task.prompts.length} answers: ${errors.slice(0, 300)} ${last?.result ?? ""}`);
+  if (results.length < prompts.length || results.some((result) => result.is_error)) {
+    console.error(`${task.id} ${arm} ${pair}: ${results.length}/${prompts.length} answers: ${errors.slice(0, 300)} ${last?.result ?? ""}`);
     process.exitCode = 1;
     return;
   }
@@ -113,12 +120,14 @@ async function attempt({ task, arm, pair }) {
     cacheRead: total("cacheReadInputTokens"), cacheWrite: total("cacheCreationInputTokens"),
   };
   const calls = events.filter((event) => event.type === "assistant").flatMap((event) => event.message.content).filter((part) => part.type === "tool_use");
+  const texts = events.filter((event) => event.type === "assistant").flatMap((event) => event.message.content).filter((part) => part.type === "text");
   const start = events.find((event) => event.type === "system" && event.subtype === "init");
   appendFileSync(out, JSON.stringify({
     suite: values.suite, task: task.id, arm, pair, passed: checks.filter((check) => check.accepted).length, of: checks.length,
     cost: last.total_cost_usd, ...tokens, tokens: Object.values(tokens).reduce((a, b) => a + b), seconds,
     turns: results.reduce((sum, result) => sum + result.num_turns, 0), costs: results.map((result) => result.total_cost_usd),
     calls: Object.fromEntries(Object.entries(Object.groupBy(calls, (call) => call.name)).map(([name, list]) => [name, list.length])),
+    finalChars: texts.at(-1)?.text.length, interimChars: texts.slice(0, -1).reduce((sum, part) => sum + part.text.length, 0),
     compactions: events.filter((event) => event.subtype === "compact_boundary").length,
     models: Object.keys(last.modelUsage ?? {}), claude: start?.claude_code_version, tools: start?.tools?.length,
     failed: checks.filter((check) => !check.accepted).map((check) => `${check.id}: ${check.why}`),
