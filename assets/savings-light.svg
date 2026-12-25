@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 664 234" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif" font-size="14">
+<path d="M178 14v184" stroke="#d9d9d9"/>
+<text x="164" y="35" fill="#191919" text-anchor="end" font-weight="600">94 SWE-bench tasks</text>
+<text x="164" y="51" fill="#666666" text-anchor="end" font-size="12">Sonnet 5.6</text>
+<path d="M178 27h345.6a4 4 0 0 1 4 4v12a4 4 0 0 1-4 4H178z" fill="#257de0"/>
+<path d="M500.4 37H554.9m0-5v10M500.4 32v10" stroke="#191919" stroke-width="1.5" fill="none"/>
+<text x="566.9" y="43" fill="#191919" font-size="18" font-weight="600">−39%</text>
+<text x="164" y="81" fill="#191919" text-anchor="end" font-weight="600">Small projects</text>
+<text x="164" y="97" fill="#666666" text-anchor="end" font-size="12">Sonnet 5.6</text>
+<path d="M178 73h231.8a4 4 0 0 1 4 4v12a4 4 0 0 1-4 4H178z" fill="#257de0"/>
+<path d="M365.3 83H466.9m0-5v10M365.3 78v10" stroke="#191919" stroke-width="1.5" fill="none"/>
+<text x="478.9" y="89" fill="#191919" font-size="18" font-weight="600">−26%</text>
+<text x="164" y="127" fill="#191919" text-anchor="end" font-weight="600">One long session</text>
+<text x="164" y="143" fill="#666666" text-anchor="end" font-size="12">Sonnet 5.6</text>
+<path d="M178 119h195.6a4 4 0 0 1 4 4v12a4 4 0 0 1-4 4H178z" fill="#257de0"/>
+<path d="M293.4 129H459.0m0-5v10M293.4 124v10" stroke="#191919" stroke-width="1.5" fill="none"/>
+<text x="471.0" y="135" fill="#191919" font-size="18" font-weight="600">−22%</text>
+<text x="164" y="173" fill="#191919" text-anchor="end" font-weight="600">93 SWE-bench tasks</text>
+<text x="164" y="189" fill="#666666" text-anchor="end" font-size="12">Opus 5.6</text>
+<path d="M178 165h175.9a4 4 0 0 1 4 4v12a4 4 0 0 1-4 4H178z" fill="#257de0"/>
+<path d="M309.9 175H403.4m0-5v10M309.9 170v10" stroke="#191919" stroke-width="1.5" fill="none"/>
+<text x="415.4" y="181" fill="#191919" font-size="18" font-weight="600">−20%</text>
+<text x="178" y="222" fill="#666666" font-size="12">Cost against stock Claude Code on the same task. Line: 95% interval.</text>
+</svg>

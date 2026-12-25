@@ -31,6 +31,20 @@ This does not disprove the paper, which reports −24% with Sonnet 5 and −31% 
 
 `max` also turns off subagents, all skills, web tools, memory and the git instructions. It saved no more than the default, so HalfToken does not offer it.
 
+## The default on other work and on Opus
+
+| Work | Model | Cost | 95% interval | Tokens | Solved, HalfToken / stock | Runs |
+|---|---|---|---|---|---|---|
+| Three small projects | Sonnet 5.6 | **−26%** | −32% to −21% | −55% | 30 / 30 of 30 | 3 projects × 10 |
+| Ten Django bugs in one long session | Sonnet 5.6 | **−22%** | −31% to −13% | −30% | 72 / 72 of 80 | 8 |
+| 93 SWE-bench tasks | Opus 5.6 | **−20%** | −25% to −15% | −46% | 75 / 76 of 93 | 1 each |
+
+What HalfToken removes is a fixed amount per request, so expect a smaller share as a session grows. On Opus the saving was smaller too. In the long session HalfToken was cheaper in all 8 pairs. I have not measured the full default with breaks.
+
+On Opus the 94th task, `sympy-13091`, is left out: HalfToken reached the 30-minute limit there without an answer, and stock finished without solving it. Five other Opus sessions, four of them stock, also ran into that limit; their fixes were in place and passed. Opus sessions ran in parallel folders.
+
+**Is it worth losing `/code-review`?** I measured the default with and without `bundledskills` on the 36 Django tasks, two rounds each. Switching the bundled skills off made HalfToken another 14% cheaper (−18% to −9%), and both setups solved 65 of 72. So it stays in the default, and `--keep bundledskills` brings them back.
+
 ## Only shorter answers
 
 If you want to give up nothing but long answers:
@@ -46,7 +60,7 @@ npx --allow-git=all github:mertdurukan/halftoken --keep raretools,bundledskills
 | Four bugs with six-minute breaks | −12% | too few runs | 4 |
 | Three small projects | −4% | −7% to −1% | 3 projects × 10 |
 
-It solved as many tasks as stock Claude Code in every row. The long-session and break rows only show a direction. I have not measured the full default in long sessions, with breaks, or on small projects.
+It solved as many tasks as stock Claude Code in every row. The long-session and break rows only show a direction.
 
 ## If you work without breaks
 
@@ -136,18 +150,18 @@ So write in your own language. Asking Claude to work in English in between made 
 - Each run is a real `claude -p` session on a fresh copy of the project. Hidden tests judge the result; Claude never sees them. For Django these are the tests of the real fix, on ten bugs fixed after 20 October 2026.
 - Every setup runs next to a stock run of the same task. The percentage is the mean of those pairs, with a bootstrap interval.
 - The default was chosen on ten Django bugs ([screen-tools.ndjson](../bench/screen-tools.ndjson)) and then tested on the 94 SWE-bench tasks. Six of the first 100 tasks were dropped because the reference fix did not pass here.
-- 1,972 runs on 24 and 25 December 2026, `claude-sonnet-5-6`, Claude Code 2.1.358, on a subscription. At list price they come to $370. On a subscription, cost stands for usage, not money.
+- 2,379 runs on 24 and 25 December 2026, 187 of them on `claude-opus-5-6` and the rest on `claude-sonnet-5-6`, Claude Code 2.1.358, on a subscription. At list price they come to $480. On a subscription, cost stands for usage, not money.
 
 **Limits**
 
-- One model; Django, SymPy and three small projects. Your work may differ.
-- The SWE-bench costs come from the first round only (`"pair":1`). Most of the second SymPy round ran in parallel folders, so I use that round only to count solved tasks.
+- Sonnet 5.6 for everything, Opus 5.6 for one SWE-bench round; Django, SymPy and three small JavaScript projects. Your work may differ.
+- The Sonnet SWE-bench costs come from the first round only (`"pair":1`). Most of the second SymPy round ran in parallel folders, so I use that round only to count solved tasks.
 - Web tools were off in every SWE-bench setup, stock included.
-- The opening prompt is the first request of each first-round session, issue text included: median 35,556 tokens in stock and 13,709 with HalfToken.
+- The 31.8K and 11K tokens in the README are what `/context` shows in an empty folder ([stock](../bench/context/stock.md), [HalfToken](../bench/context/halftoken.md)). In the first SWE-bench round the first request, issue text included, had a median of 35,556 tokens in stock and 13,709 with HalfToken.
 - SWE-bench issues are public and old; the model may have seen their fixes. That is the same for every setup.
 - `concise` was picked from the single-setting test and then measured again in new runs; its table shows only the new runs.
 - One Django bug (`xor-joins`) was never solved in any setup.
-- I do not report time: up to 14 sessions ran at once.
+- I do not report time: many sessions ran at once.
 - An earlier round on Claude Code 2.1.206 ([runs.ndjson](../bench/runs.ndjson)) gave the small-project bundle 37%. The newer version gives 23%, so expect these numbers to move with releases.
 
 ## Check it yourself
@@ -194,6 +208,9 @@ node bench/report.mjs my-runs.ndjson
 | Language | [language.ndjson](../bench/language.ndjson), token counts: `node bench/language.mjs` |
 | Default on ten Django bugs | [screen-tools.ndjson](../bench/screen-tools.ndjson) |
 | SWE-bench, against TokenEconomizer | [swe-streams.ndjson](../bench/swe-streams.ndjson), run with [stream.mjs](../bench/swe/stream.mjs) after [setup.py](../bench/swe/setup.py) |
+| Default with and without bundled skills | [swe-skills.ndjson](../bench/swe-skills.ndjson), without `bundledskills` is `slimconcise` |
+| Default on Opus | [swe-opus.ndjson](../bench/swe-opus.ndjson) |
+| Default on small projects and in a long session | [default-small.ndjson](../bench/default-small.ndjson), [default-session.ndjson](../bench/default-session.ndjson) |
 | Borderline tasks, with and without `Concise` | [swe-concise.ndjson](../bench/swe-concise.ndjson) |
 | Final test of `concise` | [final-django.ndjson](../bench/final-django.ndjson), [final-small.ndjson](../bench/final-small.ndjson) |
 
