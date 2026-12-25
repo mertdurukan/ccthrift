@@ -43,6 +43,10 @@ export const ARMS = {
   stylebare: styled(STYLE.replace("keep-coding-instructions: true", "keep-coding-instructions: false")),
   scout: styled(STYLE.replace("- Put everything", `${SCOUT}- Put everything`), { "agents/scout.md": read("agents/scout.md") }), // a Haiku subagent reads the code
   builder: styled(STYLE.replace("- Put everything", `${BUILDER}- Put everything`), { "agents/builder.md": read("agents/builder.md") }), // a Haiku subagent makes the change, the main model reviews it
+  // HalfToken with a cheaper first attempt (bench/swe/stream.mjs only); bench/swe/escalate.mjs prices a rerun of its failures with slimskills
+  cheaplow: { ...slim([], { CLAUDE_CODE_DISABLE_BUNDLED_SKILLS: "1" }, { outputStyle: "Concise" }), effort: "low" },
+  cheaphaiku: { ...slim([], { CLAUDE_CODE_DISABLE_BUNDLED_SKILLS: "1" }, { outputStyle: "Concise" }), model: "claude-haiku-5-5", effort: "medium" },
+  cheaphaikuhigh: { ...slim([], { CLAUDE_CODE_DISABLE_BUNDLED_SKILLS: "1" }, { outputStyle: "Concise" }), model: "claude-haiku-5-5" },
   max: slim(["Agent", "Task", "Skill", "ToolSearch", "WebSearch", "WebFetch"], { CLAUDE_CODE_DISABLE_AUTO_MEMORY: "1" }, { outputStyle: "Concise", includeGitInstructions: false }),
   // TokenEconomizer with all three mechanisms on, and its tool list written without the one-hour wait (bench/swe/stream.mjs only)
   te: { settings: {}, te: { TE_MICROSKILLS: "on", TE_TOOLPRUNE: "auto", TE_TOOLPRUNE_QUIET_MINUTES: "0", TE_LOOPGUARD: "nudge", TE_FEEDBACK: "off" } },

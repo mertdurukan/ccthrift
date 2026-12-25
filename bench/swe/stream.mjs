@@ -1,6 +1,6 @@
 // Usage: node bench/swe/stream.mjs OUT.ndjson --arms stock,slim [--repos django,sympy] [--seeds 1] [--limit 20] [--tasks ID,ID] [--jobs 8] [--shards 1] [--te DIR] [--model claude-sonnet-5-6]
 // The way the TokenEconomizer paper measures: SWE-bench issues of one repository, oldest first, each in its own session in the same folder,
-// so a tool that learns from earlier sessions can use what it learned. High effort, no web tools, its own model calls are part of its cost.
+// so a tool that learns from earlier sessions can use what it learned. High effort unless the setup says otherwise, no web tools, its own model calls are part of its cost.
 // --shards N splits each stream over N folders, for setups that learn nothing between sessions; compare only pass rates there, since every folder starts with a cold cache.
 // Run bench/swe/setup.py first. A second call with the same OUT continues each stream where it stopped. This spends real usage.
 import { execFile, spawn, spawnSync } from "node:child_process";
@@ -109,7 +109,7 @@ async function stream({ arm, repo, seed, shard }) {
     const env = { ...environment(task, dir), ...extra };
     env.PATH = `${bin}:${env.PATH}`;
     if (te && !existsSync(join(te, "hosts/claude/catalog.json"))) spawnSync(join(values.te, "plugin/scripts/te"), ["--host", "claude", "toolprune", "refresh-catalog"], { cwd: dir, env });
-    const args = ["-p", "--model", values.model, "--effort", "high", "--max-turns", "80", "--output-format", "stream-json", "--verbose", "--setting-sources", ARMS[arm].files ? "project,local" : "local", "--strict-mcp-config",
+    const args = ["-p", "--model", ARMS[arm].model ?? values.model, "--effort", ARMS[arm].effort ?? "high", "--max-turns", "80", "--output-format", "stream-json", "--verbose", "--setting-sources", ARMS[arm].files ? "project,local" : "local", "--strict-mcp-config",
       "--settings", JSON.stringify(ARMS[arm].settings), "--disallowed-tools", "WebSearch,WebFetch", "--allowedTools", "Bash", "Read", "Edit", "Write", "Glob", "Grep", "Agent", "Task", "Skill"];
     if (te) args.push("--plugin-dir", join(values.te, "plugin"));
     const started = Date.now();
