@@ -1,12 +1,19 @@
 # ccthrift
 
-Which Claude Code settings really lower the cost? I measured them on real Django and SymPy bugs, judged by hidden tests. Many popular ones saved nothing. One command applies what held up, one command undoes it, and every run is in this repo.
+**Cut your Claude Code bill by 39%. One command.**
+
+Claude Code sends over 30,000 tokens before it reads a line of your code. ccthrift cuts that by 61%.
 
 ```bash
 npx --allow-git=all github:mertdurukan/ccthrift
 ```
 
-This turns on three settings: the built-in `Concise` answer style, 20 rarely used tools off, and Claude Code's bundled skills off.
+- **39% cheaper** on 94 real Django and SymPy issues (95% interval 36–42%)
+- **138 vs 142** of 188 tasks solved, against stock Claude Code: within noise, a small loss is possible
+- **No proxy, no plugin, no account:** three settings, one command to undo
+- **1,297 runs**, all in this repo
+
+The three settings: `Concise` answers, 20 rarely used tools off, bundled skills off.
 
 **You give up** artifacts, scheduled tasks, `/loop`, worktree switching, workflows, notebook edits, background monitors, messages to running subagents, and most built-in skills such as `/code-review` and `/simplify`. Subagents, web tools, memory and your own skills stay. If you need any of these, [keep it](#options).
 
@@ -145,6 +152,7 @@ It edits only `settings.json` in your Claude Code folder and notes what it added
 - One model; Django, SymPy and three small projects. Your work may differ.
 - The SWE-bench costs come from the first round only (`"pair":1`). Most of the second SymPy round ran in parallel folders, so I use that round only to count solved tasks.
 - Web tools were off in every SWE-bench setup, stock included.
+- The opening prompt is the first request of each first-round session, issue text included: median 35,556 tokens in stock and 13,709 with ccthrift.
 - SWE-bench issues are public and old; the model may have seen their fixes. That is the same for every setup.
 - `concise` was picked from the single-setting test and then measured again in new runs; its table shows only the new runs.
 - One Django bug (`xor-joins`) was never solved in any setup.
