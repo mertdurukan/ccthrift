@@ -10,7 +10,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest]
+        os: [ubuntu-latest, macos-15-intel] # the arm64 macOS runners were out of capacity
         node: [20, 24]
     runs-on: ${{ matrix.os }}
     steps:
