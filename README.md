@@ -84,6 +84,8 @@ So write in your own language. Asking Claude to work in English in between made 
 | Name | On by default | Change | What you give up |
 |---|---|---|---|
 | `concise` | yes | `outputStyle: "Concise"` | longer answers |
+| `raretools` | no | denies 20 rarely used tools | artifacts, scheduled tasks, `/loop`, worktree switching, workflows, notebook edits, background monitors, messages to running subagents |
+| `bundledskills` | no | `CLAUDE_CODE_DISABLE_BUNDLED_SKILLS=1` | most built-in skills, such as `/code-review` and `/simplify`; your own skills stay |
 | `cache5m` | no | `CLAUDE_CODE_PROMPT_CACHE_TTL=5m` | cheap breaks, see above |
 | `memory` | no | `CLAUDE_CODE_DISABLE_AUTO_MEMORY=1` | auto memory is not loaded or written; `CLAUDE.md` still is |
 | `skills` | no | denies the `Skill` tool | Claude no longer starts skills by itself; `/skill-name` still works |

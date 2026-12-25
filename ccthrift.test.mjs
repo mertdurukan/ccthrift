@@ -22,7 +22,7 @@ function setup(settings, commands = ["rtk", "claude"]) {
   return { dir, file, run, read: () => JSON.parse(readFileSync(file, "utf8")) };
 }
 
-const EVERYTHING = ["--with", "cache5m,memory,skills,subagents,suggestions,rtk,ponytail"];
+const EVERYTHING = ["--with", "raretools,bundledskills,cache5m,memory,skills,subagents,suggestions,rtk,ponytail"];
 
 const MINE = {
   model: "opus",
@@ -38,7 +38,9 @@ test("apply then undo gives back the user's own settings", () => {
   const now = read();
   assert.equal(now.outputStyle, "Concise");
   assert.equal(now.env.CLAUDE_CODE_PROMPT_CACHE_TTL, "5m");
-  assert.deepEqual(now.permissions.deny, ["Agent", "WebFetch", "Skill", "Task"]);
+  assert.deepEqual(now.permissions.deny.slice(0, 3), ["Agent", "WebFetch", "Artifact"]);
+  assert.deepEqual(now.permissions.deny.slice(-2), ["Skill", "Task"]);
+  assert.equal(now.env.CLAUDE_CODE_DISABLE_BUNDLED_SKILLS, "1");
   assert.equal(now.env.CLAUDE_CODE_DISABLE_AUTO_MEMORY, "1");
   assert.equal(now.hooks.PreToolUse.length, 2);
   assert.match(readFileSync(join(dir, "calls"), "utf8"), /plugin install ponytail@ponytail/);

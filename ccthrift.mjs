@@ -7,10 +7,15 @@ import { fileURLToPath } from "node:url";
 
 const RTK_HOOK = { matcher: "Bash", hooks: [{ type: "command", command: "rtk hook claude" }] };
 const PLUGIN = "ponytail@ponytail";
+// Tools a coding session rarely calls; their descriptions are still sent with every request.
+const RARE = ["Artifact", "ArtifactComments", "ArtifactData", "CronCreate", "CronDelete", "CronList", "EnterWorktree", "ExitWorktree", "ListAgents", "McpTaskCheck", "Monitor",
+  "NotebookEdit", "PushNotification", "RemoteTrigger", "ReportFindings", "SavePlugin", "ScheduleWakeup", "SendMessage", "TaskStop", "Workflow"];
 
 /** `extra` methods are applied only when named with --with. */
 export const METHODS = {
   concise: { set: { outputStyle: "Concise" }, cost: "shorter answers" },
+  raretools: { extra: true, deny: RARE, cost: "no artifacts, scheduled tasks, /loop, worktree switching, workflows, notebook edits, background monitors, or messages to running subagents" },
+  bundledskills: { extra: true, env: { CLAUDE_CODE_DISABLE_BUNDLED_SKILLS: "1" }, cost: "most built-in skills are gone, such as /code-review, /simplify and /loop; your own skills stay" },
   cache5m: { extra: true, env: { CLAUDE_CODE_PROMPT_CACHE_TTL: "5m" }, cost: "cheaper only while you work without breaks: each message after a break of more than 5 minutes costs more" },
   memory: { extra: true, env: { CLAUDE_CODE_DISABLE_AUTO_MEMORY: "1" }, cost: "auto memory is not loaded or written; CLAUDE.md still is" },
   skills: { extra: true, deny: ["Skill"], cost: "Claude no longer starts skills by itself; typing /skill-name still works" },
