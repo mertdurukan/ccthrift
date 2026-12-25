@@ -214,4 +214,4 @@ node bench/report.mjs my-runs.ndjson
 | Borderline tasks, with and without `Concise` | [swe-concise.ndjson](../bench/swe-concise.ndjson) |
 | Final test of `concise` | [final-django.ndjson](../bench/final-django.ndjson), [final-small.ndjson](../bench/final-small.ndjson) |
 
-All setups are in [bench/arms.mjs](../bench/arms.mjs). Measured a setting I missed, or got another result? Open an issue with your `.ndjson` file.
+The same runs in one table: [halftoken-runs](https://huggingface.co/datasets/mertdurukan/halftoken-runs) on Hugging Face. All setups are in [bench/arms.mjs](../bench/arms.mjs). Measured a setting I missed, or got another result? Open an issue with your `.ndjson` file.
