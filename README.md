@@ -9,9 +9,9 @@ npx --allow-git=all github:mertdurukan/halftoken
 ```
 
 - **62% fewer tokens, 39% lower cost** on 94 real Django and SymPy issues (95% interval for cost 36–42%). Most saved tokens are cheap cache reads, so cost falls less.
-- **138 vs 142** of 188 tasks solved, against stock Claude Code: within noise, a small loss is possible
+- **138 vs 142** of 188 tasks solved, against stock Claude Code: within noise; on borderline tasks it probably solves [somewhat fewer](#against-tokeneconomizer)
 - **No proxy, no plugin, no account:** three settings, one command to undo
-- **1,297 runs**, all in this repo
+- **1,567 runs**, all in this repo
 
 The three settings: `Concise` answers, 20 rarely used tools off, bundled skills off.
 
@@ -29,6 +29,16 @@ The three settings: `Concise` answers, 20 rarely used tools off, bundled skills 
 | Stock | – | – | – | – | 73 of 94 |
 
 **Does it solve fewer tasks?** I repeated stock and HalfToken to find out. In the second round both solved 69 of 94. Over both rounds stock solved 142 of 188 and HalfToken 138: a difference of −2 points, with an interval from −5 to +1. A small loss is possible; these runs cannot rule it out.
+
+Ten tasks came out differently from run to run. I ran nine of them ten more times per setup; the tenth keeps hitting the 30-minute limit:
+
+| Setup | Solved | Against stock | Cost against stock |
+|---|---|---|---|
+| Stock | 37 of 90 | – | – |
+| **HalfToken** | 29 of 90 | −9 points (−20 to +3) | **−24%** (−28% to −20%) |
+| HalfToken without `Concise` | 28 of 90 | −10 points (−21 to +1) | −2% (−7% to +2%) |
+
+On these borderline tasks HalfToken probably solves somewhat fewer, though the interval still includes zero. Short answers are not the reason: leaving `Concise` out solved no more and cost 33% more.
 
 With the 5-minute cache price that API keys get, recomputed from the same runs, HalfToken is at −41% and TokenEconomizer at 0%.
 
@@ -66,7 +76,7 @@ Measured with `concise`, before the other two defaults were added:
 | Three small projects | **−29%** | −33% to −23% | 30 |
 | Ten Django bugs in one long session | **−28%** | −40% to −8% | 3 |
 
-Most of this comes from `cache5m`, and it can turn against you. On a Claude subscription the prompt cache lives for an hour; `cache5m` makes it five minutes, which is cheaper to write. If you pause for longer than five minutes, everything is written again: **with six-minute breaks the cost rose by 35%** (+26% to +47%, 4 runs). That is why it is off by default. With an API key five minutes is already the default, so `cache5m` changes nothing there.
+Most of this comes from `cache5m`, and it can turn against you. On a Claude subscription the prompt cache lives for an hour; `cache5m` makes it five minutes, which is cheaper to write. If you pause for longer than five minutes, everything is written again: **with six-minute breaks the cost rose by 35%** (+26% to +47%, 4 runs). That is why it is off by default. Recomputed on 485 of my own sessions from the last 30 days, breaks included, it would have cost about 10% more. With an API key five minutes is already the default, so `cache5m` changes nothing there.
 
 ## What saved nothing
 
@@ -145,7 +155,7 @@ It edits only `settings.json` in your Claude Code folder and notes what it added
 - Each run is a real `claude -p` session on a fresh copy of the project. Hidden tests judge the result; Claude never sees them. For Django these are the tests of the real fix, on ten bugs fixed after 20 October 2026.
 - Every setup runs next to a stock run of the same task. The percentage is the mean of those pairs, with a bootstrap interval.
 - The default was chosen on ten Django bugs ([screen-tools.ndjson](bench/screen-tools.ndjson)) and then tested on the 94 SWE-bench tasks. Six of the first 100 tasks were dropped because the reference fix did not pass here.
-- 1,297 runs on 24 and 25 December 2026, `claude-sonnet-5-6`, Claude Code 2.1.358, on a subscription. At list price they come to $253. On a subscription, cost stands for usage, not money.
+- 1,567 runs on 24 and 25 December 2026, `claude-sonnet-5-6`, Claude Code 2.1.358, on a subscription. At list price they come to $318. On a subscription, cost stands for usage, not money.
 
 **Limits**
 
@@ -187,6 +197,7 @@ node bench/report.mjs my-runs.ndjson
 | Language | [language.ndjson](bench/language.ndjson), token counts: `node bench/language.mjs` |
 | Default on ten Django bugs | [screen-tools.ndjson](bench/screen-tools.ndjson) |
 | SWE-bench, against TokenEconomizer | [swe-streams.ndjson](bench/swe-streams.ndjson), run with [stream.mjs](bench/swe/stream.mjs) after [setup.py](bench/swe/setup.py) |
+| Borderline tasks, with and without `Concise` | [swe-concise.ndjson](bench/swe-concise.ndjson) |
 | Final test of `concise` | [final-django.ndjson](bench/final-django.ndjson), [final-small.ndjson](bench/final-small.ndjson) |
 
 All setups are in [bench/arms.mjs](bench/arms.mjs). Measured a setting I missed, or got another result? Open an issue with your `.ndjson` file.
