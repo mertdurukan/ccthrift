@@ -7,8 +7,8 @@
 // This spends real usage. A second call with the same OUT continues where it stopped. The copies stay in the temporary folder.
 // CLAUDE_BIN picks another claude binary.
 import { spawn, spawnSync } from "node:child_process";
-import { appendFileSync, constants, cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { appendFileSync, constants, cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { homedir, tmpdir } from "node:os";
 import { basename, join } from "node:path";
 import { parseArgs } from "node:util";
 import { ARMS } from "./arms.mjs";
@@ -104,6 +104,8 @@ async function attempt({ task, arm, pair }) {
   const started = Date.now();
   const { events, errors } = await claude(repo, task.env(repo), args, prompts, task.pause);
   const seconds = (Date.now() - started) / 1000;
+  // Claude Code keeps a session folder per working directory; this one is used once, and its events are in `raw`.
+  rmSync(join(process.env.CLAUDE_CONFIG_DIR ?? join(homedir(), ".claude"), "projects", repo.replace(/[^A-Za-z0-9]/g, "-")), { recursive: true, force: true });
   writeFileSync(join(raw, `${task.id}-${arm}-${pair}.jsonl`), events.map((event) => JSON.stringify(event)).join("\n"));
   const results = events.filter((event) => event.type === "result");
   const last = results.at(-1);
