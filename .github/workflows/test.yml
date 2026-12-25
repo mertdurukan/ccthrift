@@ -1,0 +1,35 @@
+name: Tests
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+        node: [20, 24]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ matrix.node }}
+      - run: npm test
+  windows: # the tests use shell scripts, so here only: apply, undo, nothing left
+    runs-on: windows-latest
+    env:
+      CLAUDE_CONFIG_DIR: ${{ github.workspace }}\claude
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: |
+          node halftoken.mjs
+          if ((Get-Content claude/settings.json -Raw) -notmatch 'Concise') { exit 1 }
+          node halftoken.mjs undo
+          if ((Get-Content claude/settings.json -Raw).Trim() -ne '{}') { exit 1 }

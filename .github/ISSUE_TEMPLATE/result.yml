@@ -1,0 +1,23 @@
+name: Benchmark result
+description: You measured HalfToken or a setting of your own
+labels: [result]
+body:
+  - type: textarea
+    id: result
+    attributes:
+      label: What did you find?
+      description: The output of `node bench/report.mjs YOUR-RUNS.ndjson`, and what surprised you.
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: Model and Claude Code version
+      placeholder: claude-sonnet-5-6, 2.1.358
+    validations:
+      required: true
+  - type: textarea
+    id: runs
+    attributes:
+      label: Runs
+      description: Drag the .ndjson file here. It holds task names, costs and token counts, no code.
