@@ -39,14 +39,14 @@ If you want to give up nothing but long answers:
 npx --allow-git=all github:mertdurukan/halftoken --keep raretools,bundledskills
 ```
 
-| Work | Cost with `concise` alone | 95% interval | Matched runs |
+| Work | Cost with `concise` alone | 95% interval | Runs |
 |---|---|---|---|
-| Django bugs, one session each | **−13%** | −18% to −8% | 50 |
-| Ten Django bugs in one long session | −10% | −26% to +7% | 3 |
-| Four bugs with six-minute breaks | −12% | −26% to +1% | 4 |
-| Three small projects | −4% | −7% to −1% | 30 |
+| Django bugs, one session each | **−13%** | −18% to −8% | 10 bugs × 5 |
+| Ten Django bugs in one long session | −10% | too few runs | 3 |
+| Four bugs with six-minute breaks | −12% | too few runs | 4 |
+| Three small projects | −4% | −7% to −1% | 3 projects × 10 |
 
-It solved as many tasks as stock Claude Code in every row. The long-session and break rows have few runs, so their intervals include zero. I have not measured the full default in long sessions, with breaks, or on small projects.
+It solved as many tasks as stock Claude Code in every row. The long-session and break rows only show a direction. I have not measured the full default in long sessions, with breaks, or on small projects.
 
 ## If you work without breaks
 
@@ -56,16 +56,16 @@ npx --allow-git=all github:mertdurukan/halftoken --with cache5m,memory
 
 Measured with `concise`, before the other two defaults were added:
 
-| Work | Cost | 95% interval | Matched runs |
+| Work | Cost | 95% interval | Runs |
 |---|---|---|---|
-| Three small projects | **−29%** | −33% to −23% | 30 |
-| Ten Django bugs in one long session | **−28%** | −40% to −8% | 3 |
+| Three small projects | **−29%** | −33% to −23% | 3 projects × 10 |
+| Ten Django bugs in one long session | −28% | too few runs | 3 |
 
-Most of this comes from `cache5m`, and it can turn against you. On a Claude subscription the prompt cache lives for an hour; `cache5m` makes it five minutes, which is cheaper to write. If you pause for longer than five minutes, everything is written again: **with six-minute breaks the cost rose by 35%** (+26% to +47%, 4 runs). That is why it is off by default. Recomputed on 485 of my own sessions from the last 30 days, breaks included, it would have cost about 10% more. With an API key five minutes is already the default, so `cache5m` changes nothing there.
+Most of this comes from `cache5m`, and it can turn against you. On a Claude subscription the prompt cache lives for an hour; `cache5m` makes it five minutes, which is cheaper to write. If you pause for longer than five minutes, everything is written again: **with six-minute breaks the cost rose by 35%** (4 runs, all more expensive). That is why it is off by default. In my own 485 sessions of the last 30 days, breaks included, it would have cost about 10% more; those logs are private, so take that as one user's number. With an API key five minutes is already the default, so `cache5m` changes nothing there.
 
-## What saved nothing
+## Each setting on its own
 
-Each setting alone, against stock Claude Code on ten Django bugs, two runs per bug:
+Against stock Claude Code on ten Django bugs, two runs per bug. Only the first two clearly saved something:
 
 | Setting | Cost | 95% interval |
 |---|---|---|
@@ -82,12 +82,12 @@ Each setting alone, against stock Claude Code on ten Django bugs, two runs per b
 
 In the long session:
 
-| Setting | Cost | 95% interval | Matched runs |
-|---|---|---|---|
-| Compacting early, at 100,000 tokens | +22% | +1% to +42% | 3 |
-| Auto memory off | +3% | 0% to +6% | 3 |
+| Setting | Cost | Runs |
+|---|---|---|
+| Compacting early, at 100,000 tokens | +22% | 3 |
+| Auto memory off | +3% | 3 |
 
-**Small projects are different.** There, skills, subagents, memory and suggestions off plus RTK and Ponytail together cost 23% less (−32% to −11%, 30 runs). On Django the parts of that bundle showed no clear gain. RTK and Ponytail may still be worth using for reasons other than cost.
+**Small projects are different.** There, skills, subagents, memory and suggestions off plus RTK and Ponytail together cost 23% less (−32% to −11%, 3 projects × 10). On Django the parts of that bundle showed no clear gain. RTK and Ponytail may still be worth using for reasons other than cost.
 
 Tried on top of the default, on the same ten bugs, three runs each, against the default itself:
 
@@ -106,7 +106,7 @@ The last one looked like a winner, so I ran it on the SWE-bench tasks next to Ha
 | HalfToken with the Haiku subagent | −30% | −37% to −23% | 510K | 53 of 62 |
 | Stock | – | – | 247K | 54 of 62 |
 
-The subagent made HalfToken 20% more expensive (+9% to +32%) and three times slower, so it is not in it. I stopped this test once that was clear, after 225 of 282 runs; the table holds the tasks that every setup had finished, which leaves out most of the slow SymPy ones.
+The subagent made HalfToken 20% more expensive (+9% to +32%) and took about three times as long per task, so it is not in it. I stopped this test once that was clear, after 225 of 282 runs; the table holds the tasks that every setup had finished, which leaves out most of the slow SymPy ones.
 
 ## Does your language matter?
 
@@ -152,19 +152,33 @@ So write in your own language. Asking Claude to work in English in between made 
 
 ## Check it yourself
 
-This spends real usage.
+This spends real usage. You need Node 22 or newer, git, `patch` and [uv](https://github.com/astral-sh/uv). In the data, `slimskills` is HalfToken, `te` is TokenEconomizer and `max` the strictest settings.
 
 ```bash
 git clone https://github.com/mertdurukan/halftoken && cd halftoken
 ```
+
+A quick look, ten Django bugs, 20 sessions:
 
 ```bash
 node bench/django/setup.mjs
 ```
 
 ```bash
-node bench/run.mjs my-runs.ndjson --suite django --arms stock,concise --pairs 2
+node bench/run.mjs my-runs.ndjson --suite django --arms stock,slimskills --pairs 1
 ```
+
+The headline, 94 SWE-bench tasks, 188 sessions, about $28 at list price:
+
+```bash
+python3 bench/swe/setup.py
+```
+
+```bash
+node bench/swe/stream.mjs my-runs.ndjson --arms stock,slimskills
+```
+
+Either way, the result:
 
 ```bash
 node bench/report.mjs my-runs.ndjson

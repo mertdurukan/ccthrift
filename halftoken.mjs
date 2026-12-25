@@ -14,7 +14,7 @@ const RARE = ["Artifact", "ArtifactComments", "ArtifactData", "CronCreate", "Cro
 /** `extra` methods are applied only when named with --with. */
 export const METHODS = {
   concise: { set: { outputStyle: "Concise" }, cost: "shorter answers" },
-  raretools: { deny: RARE, cost: "no artifacts, scheduled tasks, /loop, worktree switching, workflows, notebook edits, background monitors, or messages to running subagents" },
+  raretools: { deny: RARE, cost: "no artifacts, scheduled tasks, /loop, worktree switching, workflows, notebook edits, background monitors, stopping background tasks, or messages to running subagents" },
   bundledskills: { env: { CLAUDE_CODE_DISABLE_BUNDLED_SKILLS: "1" }, cost: "most built-in skills are gone, such as /code-review, /simplify and /loop; your own skills stay" },
   cache5m: { extra: true, env: { CLAUDE_CODE_PROMPT_CACHE_TTL: "5m" }, cost: "cheaper only while you work without breaks: each message after a break of more than 5 minutes costs more" },
   memory: { extra: true, env: { CLAUDE_CODE_DISABLE_AUTO_MEMORY: "1" }, cost: "auto memory is not loaded or written; CLAUDE.md still is" },
@@ -52,19 +52,22 @@ export function apply(settings, names) {
   return added;
 }
 
+/** Takes back what `apply` added; a value the user has changed since then stays. */
 export function revert(settings, added) {
+  const ours = (field) => Object.assign({}, ...Object.values(METHODS).map((method) => method[field]));
   const drop = (object, key) => { if (object?.[key] && !Object.keys(object[key]).length) delete object[key]; };
   if (settings.permissions?.deny) {
     settings.permissions.deny = settings.permissions.deny.filter((tool) => !added.deny.includes(tool));
     if (added.deny.length) drop(settings.permissions, "deny"), drop(settings, "permissions");
   }
   for (const [key, before] of Object.entries(added.env)) {
-    if (!settings.env) break;
+    if (settings.env?.[key] !== ours("env")[key]) continue;
     if (before === null) delete settings.env[key];
     else settings.env[key] = before;
     drop(settings, "env");
   }
   for (const [key, before] of Object.entries(added.set)) {
+    if (settings[key] !== ours("set")[key]) continue;
     if (before === null) delete settings[key];
     else settings[key] = before;
   }
@@ -116,7 +119,7 @@ function main(argv) {
   for (let i = 0; i < rest.length; i += 2) {
     const names = rest[i + 1].split(",");
     if (!picked[rest[i]] || names.some((name) => !METHODS[name])) throw new Error(usage);
-    picked[rest[i]] = names;
+    picked[rest[i]].push(...names);
   }
   if (existsSync(record)) throw new Error("Already applied. Run `halftoken undo` first to change the choice.");
 
@@ -139,7 +142,7 @@ function main(argv) {
   for (const name of chosen) {
     console.log(missing[name] ? `skipped  ${name}: needs ${METHODS[name].needs}` : `applied  ${name}: ${METHODS[name].cost}`);
   }
-  console.log("\nRestart Claude Code. To go back: npx --allow-git=all github:mertdurukan/halftoken undo");
+  console.log(`\nChanged ${file}. Restart Claude Code. To go back: npx --allow-git=all github:mertdurukan/halftoken undo`);
 }
 
 if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {

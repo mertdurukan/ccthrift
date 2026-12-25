@@ -1,5 +1,5 @@
 // Usage: node bench/report.mjs RUNS.ndjson
-// Prints each arm against stock: medians per task, sums over all tasks, and the mean paired cost change with a 95% bootstrap interval.
+// Prints each arm against stock: medians per task, sums over all runs that have a stock partner, and the mean paired cost change with a 95% bootstrap interval.
 import { readFileSync } from "node:fs";
 
 const runs = readFileSync(process.argv[2], "utf8").trim().split("\n").map((line) => JSON.parse(line));
@@ -31,7 +31,8 @@ for (const task of [...new Set(runs.map((run) => run.task))].sort()) {
   for (const arm of arms) row(task, arm, chosen, (list, key) => median(list.map((run) => run[key])), (cost) => `$${cost.toFixed(3)} median`);
 }
 for (const arm of arms) {
-  row("**all tasks**", arm, (name) => runs.filter((run) => run.arm === name), (list, key) => sum(list.map((run) => run[key])), (cost) => `$${cost.toFixed(2)} sum`);
+  const both = (run) => runs.some((other) => other.arm === arm && other.task === run.task && other.pair === run.pair) && runs.some((other) => other.arm === "stock" && other.task === run.task && other.pair === run.pair);
+  row("**all tasks**", arm, (name) => runs.filter((run) => run.arm === name && both(run)), (list, key) => sum(list.map((run) => run[key])), (cost) => `$${cost.toFixed(2)} sum`);
 }
 
 console.log("\n| Setup | Cheaper than stock | Mean paired cost change | 95% interval |\n|---|---|---|---|");

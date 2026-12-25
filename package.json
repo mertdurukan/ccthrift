@@ -1,6 +1,6 @@
 {
   "name": "halftoken",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "description": "Claude Code cost settings, each one measured. One command applies what held up, one command undoes it.",
   "type": "module",
   "bin": {
@@ -15,7 +15,10 @@
   "engines": {
     "node": ">=20"
   },
-  "repository": "github:mertdurukan/halftoken",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/mertdurukan/halftoken.git"
+  },
   "license": "MIT",
   "homepage": "https://github.com/mertdurukan/halftoken#readme",
   "bugs": "https://github.com/mertdurukan/halftoken/issues",

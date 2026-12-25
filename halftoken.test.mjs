@@ -64,6 +64,11 @@ test("undo keeps what the user changed in between", () => {
   writeFileSync(file, JSON.stringify({ ...read(), model: "sonnet" }));
   run("undo");
   assert.deepEqual(read(), { model: "sonnet" });
+  run("--with", "cache5m");
+  const now = read();
+  writeFileSync(file, JSON.stringify({ ...now, outputStyle: "Explanatory", env: { ...now.env, CLAUDE_CODE_PROMPT_CACHE_TTL: "1h" } }));
+  run("undo");
+  assert.deepEqual(read(), { model: "sonnet", outputStyle: "Explanatory", env: { CLAUDE_CODE_PROMPT_CACHE_TTL: "1h" } });
 });
 
 test("a plugin and hook the user already had are neither added nor removed", () => {
@@ -89,12 +94,25 @@ test("the default is the proven settings only", () => {
   assert.equal(existsSync(join(dir, "calls")) && /install/.test(readFileSync(join(dir, "calls"), "utf8")), false);
 });
 
+test("the README shows exactly what the default adds", () => {
+  const { run, read } = setup({});
+  run();
+  const readme = readFileSync(new URL("README.md", import.meta.url), "utf8");
+  assert.deepEqual(JSON.parse(readme.match(/```json\n([^]*?)```/)[1]), read());
+});
+
 test("--keep leaves the named methods alone, missing tools are skipped", () => {
   const { run, read } = setup(undefined, []);
   const { stdout } = run("--keep", "concise,raretools,bundledskills", "--with", "memory,rtk,ponytail");
   assert.match(stdout, /skipped {2}rtk/);
   assert.match(stdout, /skipped {2}ponytail/);
   assert.deepEqual(Object.keys(read()), ["env"]);
+});
+
+test("a repeated option adds up", () => {
+  const { run, read } = setup({});
+  run("--keep", "concise", "--keep", "raretools,bundledskills", "--with", "memory", "--with", "cache5m");
+  assert.deepEqual(read(), { env: { CLAUDE_CODE_PROMPT_CACHE_TTL: "5m", CLAUDE_CODE_DISABLE_AUTO_MEMORY: "1" } });
 });
 
 test("invalid JSON, a second apply and a typo change nothing", () => {

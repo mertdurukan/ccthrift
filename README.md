@@ -31,15 +31,39 @@ Claude Code sends about 35,000 tokens before it reads a line of your code, and c
 
 | What changes | What you give up |
 |---|---|
-| 20 rarely used tools off | artifacts, scheduled tasks, `/loop`, worktree switching, workflows, notebook edits, background monitors, messages to running subagents |
+| 20 rarely used tools off | artifacts, scheduled tasks, `/loop`, worktree switching, workflows, notebook edits, background monitors, stopping background tasks, messages to running subagents |
 | Bundled skills off | most built-in skills, such as `/code-review` and `/simplify` |
 | `Concise` answers | longer explanations |
 
 Subagents, web tools, memory, MCP servers and your own skills stay. Need something from the right column? [Keep it](#options).
 
+## See it yourself
+
+Start a new session in an empty folder and type `/context`, before and after. On a clean setup I get **31.8K tokens before and 11K after**. That difference no longer rides along with every request.
+
+<details>
+<summary>Prefer to do it by hand? This is everything HalfToken adds to <code>~/.claude/settings.json</code></summary>
+
+```json
+{
+  "outputStyle": "Concise",
+  "env": { "CLAUDE_CODE_DISABLE_BUNDLED_SKILLS": "1" },
+  "permissions": {
+    "deny": [
+      "Artifact", "ArtifactComments", "ArtifactData", "CronCreate", "CronDelete", "CronList",
+      "EnterWorktree", "ExitWorktree", "ListAgents", "McpTaskCheck", "Monitor", "NotebookEdit",
+      "PushNotification", "RemoteTrigger", "ReportFindings", "SavePlugin", "ScheduleWakeup",
+      "SendMessage", "TaskStop", "Workflow"
+    ]
+  }
+}
+```
+
+</details>
+
 ## Proof
 
-94 real Django and SymPy issues from SWE-bench, one session each, judged by hidden tests:
+94 real Django and SymPy issues from SWE-bench, one headless session each, judged by hidden tests. No MCP servers, plugins or personal settings were loaded; the more you load, the smaller the percentage.
 
 | Setup | Cost | 95% interval | Tokens | Solved |
 |---|---|---|---|---|
@@ -47,9 +71,11 @@ Subagents, web tools, memory, MCP servers and your own skills stay. Need somethi
 | [TokenEconomizer](https://github.com/microsoft/TokenEconomizer) | +3% | −3% to +9% | −26% | 69 of 94 |
 | Stock Claude Code | – | – | – | 73 of 94 |
 
-**What about quality?** Over two rounds HalfToken solved 138 of 188 tasks and stock 142, which is within noise. On nine borderline tasks, run ten more times each, it solved 29 of 90 and stock 37. So expect the same result on most work, and possibly a few more misses on the hardest.
+<sub>TokenEconomizer ran one round on Claude Code 2.1.358 (it lists support up to 2.1.329), with its one-hour wait before pruning set to zero. By total spend it was 1% below stock; +3% is the mean of the per-task changes.</sub>
 
-1,972 runs, all in this repo, including [what saved nothing](docs/BENCHMARKS.md#what-saved-nothing): lower effort, capped output, RTK and Ponytail among them. [Method, limits and every table →](docs/BENCHMARKS.md)
+**What about quality?** Close, but not proven equal. Over two rounds HalfToken solved 138 of 188 tasks and stock 142 (−5 to +1 points). On nine tasks picked because their results kept changing, run ten more times each, it solved 29 of 90 and stock 37 (−20 to +3 points). Failures included, each solved task still cost 35% less.
+
+1,972 runs, all in this repo, including [what did not clearly save anything](docs/BENCHMARKS.md#each-setting-on-its-own): lower effort, capped output, RTK and Ponytail among them. [Method, limits and every table →](docs/BENCHMARKS.md)
 
 ## Options
 
