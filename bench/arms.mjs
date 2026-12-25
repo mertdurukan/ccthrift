@@ -11,7 +11,7 @@ const methods = (...names) => {
 const settings = (value) => ({ settings: value });
 const slim = (deny = [], env = {}, more = {}) => settings({ permissions: { deny: [...METHODS.raretools.deny, ...deny] }, env, ...more });
 
-const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
+const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
 const STYLE = read("styles/halftoken.md");
 const SCOUT = "- Do not search or read code yourself first. Send the whole task to the `scout` agent, wait for its answer in the foreground, and work from the code it quotes. Open a file yourself only for lines it left out.\n";
 const BUILDER = "- Do not search, read or edit code yourself first. Send the whole task, with every detail of the request, to the `builder` agent and wait for its answer in the foreground. Then review its diff as strictly as a maintainer would: is it the real cause, are sibling cases and callers covered, does it break existing behavior? Read only the code you need for that. Fix what is wrong yourself.\n";

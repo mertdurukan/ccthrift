@@ -98,7 +98,15 @@ Tried on top of the default, on the same ten bugs, three runs each, against the 
 | A Haiku subagent finds the code | −11% | −19% to −2% | 27 of 30, default 26 |
 | A Haiku subagent makes the fix, Sonnet reviews it | −22% | −30% to −12% | 27 of 30, default 26 |
 
-The last one is promising but not in HalfToken yet: it took three times as long and used almost four times the tokens, though at Haiku prices. I am testing it on the 94 SWE-bench tasks.
+The last one looked like a winner, so I ran it on the SWE-bench tasks next to HalfToken and stock. It did not hold up:
+
+| Setup, 62 SWE-bench tasks | Cost against stock | 95% interval | Tokens per task | Solved |
+|---|---|---|---|---|
+| HalfToken | −40% | −43% to −36% | 100K | 54 of 62 |
+| HalfToken with the Haiku subagent | −30% | −37% to −23% | 510K | 53 of 62 |
+| Stock | – | – | 247K | 54 of 62 |
+
+The subagent made HalfToken 20% more expensive (+9% to +32%) and three times slower, so it is not in it. I stopped this test once that was clear, after 225 of 282 runs; the table holds the tasks that every setup had finished, which leaves out most of the slow SymPy ones.
 
 ## Does your language matter?
 
@@ -128,7 +136,7 @@ So write in your own language. Asking Claude to work in English in between made 
 - Each run is a real `claude -p` session on a fresh copy of the project. Hidden tests judge the result; Claude never sees them. For Django these are the tests of the real fix, on ten bugs fixed after 20 October 2026.
 - Every setup runs next to a stock run of the same task. The percentage is the mean of those pairs, with a bootstrap interval.
 - The default was chosen on ten Django bugs ([screen-tools.ndjson](../bench/screen-tools.ndjson)) and then tested on the 94 SWE-bench tasks. Six of the first 100 tasks were dropped because the reference fix did not pass here.
-- 1,747 runs on 24 and 25 December 2026, `claude-sonnet-5-6`, Claude Code 2.1.358, on a subscription. At list price they come to $340. On a subscription, cost stands for usage, not money.
+- 1,972 runs on 24 and 25 December 2026, `claude-sonnet-5-6`, Claude Code 2.1.358, on a subscription. At list price they come to $370. On a subscription, cost stands for usage, not money.
 
 **Limits**
 
@@ -165,7 +173,7 @@ node bench/report.mjs my-runs.ndjson
 | Runs | File |
 |---|---|
 | My own answer style | [screen-style.ndjson](../bench/screen-style.ndjson) |
-| Haiku subagents | [screen-agents.ndjson](../bench/screen-agents.ndjson) |
+| Haiku subagents | [screen-agents.ndjson](../bench/screen-agents.ndjson), [swe-builder.ndjson](../bench/swe-builder.ndjson) |
 | Single settings on Django | [screen-django.ndjson](../bench/screen-django.ndjson) |
 | Long session | [session.ndjson](../bench/session.ndjson), [final-session.ndjson](../bench/final-session.ndjson) |
 | Session with breaks | [breaks.ndjson](../bench/breaks.ndjson), [final-breaks.ndjson](../bench/final-breaks.ndjson) |

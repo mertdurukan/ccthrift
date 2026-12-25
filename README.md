@@ -49,7 +49,7 @@ Subagents, web tools, memory, MCP servers and your own skills stay. Need somethi
 
 **What about quality?** Over two rounds HalfToken solved 138 of 188 tasks and stock 142, which is within noise. On nine borderline tasks, run ten more times each, it solved 29 of 90 and stock 37. So expect the same result on most work, and possibly a few more misses on the hardest.
 
-1,747 runs, all in this repo, including [what saved nothing](docs/BENCHMARKS.md#what-saved-nothing): lower effort, capped output, RTK and Ponytail among them. [Method, limits and every table →](docs/BENCHMARKS.md)
+1,972 runs, all in this repo, including [what saved nothing](docs/BENCHMARKS.md#what-saved-nothing): lower effort, capped output, RTK and Ponytail among them. [Method, limits and every table →](docs/BENCHMARKS.md)
 
 ## Options
 
