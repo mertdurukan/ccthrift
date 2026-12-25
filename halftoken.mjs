@@ -142,7 +142,7 @@ function main(argv) {
   for (const name of chosen) {
     console.log(missing[name] ? `skipped  ${name}: needs ${METHODS[name].needs}` : `applied  ${name}: ${METHODS[name].cost}`);
   }
-  console.log(`\nChanged ${file}. Restart Claude Code. To go back: npx --allow-git=all github:mertdurukan/halftoken undo`);
+  console.log(`\nChanged ${file}. Restart Claude Code. To go back: npx halftoken undo`);
 }
 
 if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {

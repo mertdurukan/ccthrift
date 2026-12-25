@@ -1,7 +1,7 @@
 {
   "name": "halftoken",
   "version": "0.4.1",
-  "description": "Claude Code cost settings, each one measured. One command applies what held up, one command undoes it.",
+  "description": "Cut Claude Code costs by 20 to 39%. One command to apply, one to undo.",
   "type": "module",
   "bin": {
     "halftoken": "halftoken.mjs"

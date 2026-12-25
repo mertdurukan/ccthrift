@@ -6,7 +6,7 @@
 
 <p align="center">
   <a href="https://github.com/mertdurukan/halftoken/actions/workflows/test.yml"><img src="https://github.com/mertdurukan/halftoken/actions/workflows/test.yml/badge.svg" alt="Tests"></a>
-  <a href="https://github.com/mertdurukan/halftoken/releases"><img src="https://img.shields.io/github/v/release/mertdurukan/halftoken" alt="Release"></a>
+  <a href="https://www.npmjs.com/package/halftoken"><img src="https://img.shields.io/npm/v/halftoken" alt="npm"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="MIT license"></a>
 </p>
 
@@ -30,13 +30,13 @@ Claude Code loads 31.8K tokens before you type a word and carries them through e
 ## Install
 
 ```bash
-npx --allow-git=all github:mertdurukan/halftoken
+npx halftoken
 ```
 
 Restart Claude Code. That is all: no proxy, no plugin, no account, no telemetry. Changed your mind?
 
 ```bash
-npx --allow-git=all github:mertdurukan/halftoken undo
+npx halftoken undo
 ```
 
 To see the difference, type `/context` in a new session, before and after.
@@ -82,7 +82,7 @@ Subagents, web tools, memory, MCP servers and your own skills stay. Need somethi
 `--keep NAME,NAME` leaves a default alone, `--with NAME,NAME` adds an extra. For example, to keep `/code-review`, which gives back [part of the saving](docs/BENCHMARKS.md#the-default-on-other-work-and-on-opus):
 
 ```bash
-npx --allow-git=all github:mertdurukan/halftoken --keep bundledskills
+npx halftoken --keep bundledskills
 ```
 
 | Default | Change |
@@ -126,7 +126,6 @@ npx --allow-git=all github:mertdurukan/halftoken --keep bundledskills
 - **It edits one file:** `settings.json` in your Claude Code folder. What it added is noted in `halftoken.json` next to it, and `undo` takes back exactly that. Your own settings stay.
 - **On a subscription** the saving is usage, so your limits should last longer. **With an API key** it is money.
 - **Measured on** `claude-sonnet-5-6`, `claude-opus-5-6` and Claude Code 2.1.358, on Python and small JavaScript projects. Yours may differ.
-- npm 12 runs packages from GitHub only with `--allow-git=all`.
 - This was `ccthrift` until 0.3.0. `undo` still takes back what that version changed.
 
 ## Your numbers

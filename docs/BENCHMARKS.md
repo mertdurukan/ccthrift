@@ -50,7 +50,7 @@ On Opus the 94th task, `sympy-13091`, is left out: HalfToken reached the 30-minu
 If you want to give up nothing but long answers:
 
 ```bash
-npx --allow-git=all github:mertdurukan/halftoken --keep raretools,bundledskills
+npx halftoken --keep raretools,bundledskills
 ```
 
 | Work | Cost with `concise` alone | 95% interval | Runs |
@@ -65,7 +65,7 @@ It solved as many tasks as stock Claude Code in every row. The long-session and 
 ## If you work without breaks
 
 ```bash
-npx --allow-git=all github:mertdurukan/halftoken --with cache5m,memory
+npx halftoken --with cache5m,memory
 ```
 
 Measured with `concise`, before the other two defaults were added:
