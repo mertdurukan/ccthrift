@@ -1,6 +1,7 @@
-// Usage: node bench/swe/stream.mjs OUT.ndjson --arms stock,slim [--repos django,sympy] [--seeds 1] [--limit 20] [--jobs 8] [--te DIR] [--model claude-sonnet-5-6]
+// Usage: node bench/swe/stream.mjs OUT.ndjson --arms stock,slim [--repos django,sympy] [--seeds 1] [--limit 20] [--jobs 8] [--shards 1] [--te DIR] [--model claude-sonnet-5-6]
 // The way the TokenEconomizer paper measures: SWE-bench issues of one repository, oldest first, each in its own session in the same folder,
 // so a tool that learns from earlier sessions can use what it learned. High effort, no web tools, its own model calls are part of its cost.
+// --shards N splits each stream over N folders, for setups that learn nothing between sessions; compare only pass rates there, since every folder starts with a cold cache.
 // Run bench/swe/setup.py first. A second call with the same OUT continues each stream where it stopped. This spends real usage.
 import { execFile, spawn, spawnSync } from "node:child_process";
 import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
@@ -14,12 +15,14 @@ const { values, positionals: [out] } = parseArgs({
   allowPositionals: true,
   options: {
     arms: { type: "string", default: "stock" }, repos: { type: "string", default: "django,sympy" }, seeds: { type: "string", default: "1" },
-    limit: { type: "string", default: "1000" }, jobs: { type: "string", default: "8" }, te: { type: "string" }, model: { type: "string", default: "claude-sonnet-5-6" },
+    limit: { type: "string", default: "1000" }, jobs: { type: "string", default: "8" }, shards: { type: "string", default: "1" }, te: { type: "string" }, model: { type: "string", default: "claude-sonnet-5-6" },
   },
 });
 const arms = values.arms.split(",");
 if (!out || arms.some((arm) => !ARMS[arm])) throw new Error("see the usage lines in bench/swe/stream.mjs");
 if (arms.some((arm) => ARMS[arm].te) && !existsSync(join(values.te ?? "", "plugin/.claude-plugin"))) throw new Error("--te must be a clone of microsoft/TokenEconomizer");
+const SHARDS = Number(values.shards);
+if (SHARDS > 1 && arms.some((arm) => ARMS[arm].te)) throw new Error("TokenEconomizer learns from session to session, so its stream cannot be split");
 const TASKS = JSON.parse(readFileSync(join(CACHE, "swe-tasks.json"), "utf8")).filter((task) => task.good);
 const STATE = join(CACHE, "streams", basename(out, ".ndjson"));
 const raw = join(import.meta.dirname, "../raw", basename(out, ".ndjson"));
@@ -84,8 +87,8 @@ function claude(cwd, env, args, text) {
   });
 }
 
-async function stream({ arm, repo, seed }) {
-  const name = `${arm}-${repo}-${seed}`;
+async function stream({ arm, repo, seed, shard }) {
+  const name = `${arm}-${repo}-${seed}${SHARDS > 1 ? `-s${shard}` : ""}`;
   const dir = join(realpathSync(CACHE), "streams", basename(out, ".ndjson"), name, repo);
   const te = ARMS[arm].te && join(STATE, name, "te");
   mkdirSync(dir, { recursive: true });
@@ -98,7 +101,7 @@ async function stream({ arm, repo, seed }) {
   const done = new Set(lines(out).filter((run) => run.arm === arm && run.repo === repo && run.pair === seed).map((run) => run.task));
   const tasks = TASKS.filter((task) => task.repo === repo).slice(0, Number(values.limit));
   for (const [index, task] of tasks.entries()) {
-    if (done.has(task.id)) continue;
+    if (index % SHARDS !== shard || done.has(task.id)) continue;
     checkout(task, dir);
     git(dir, "add", "-A", "--", ".", ":!.claude");
     git(dir, "commit", "-qm", `snapshot ${index + 1}`, "--allow-empty");
@@ -132,7 +135,7 @@ async function stream({ arm, repo, seed }) {
     const calls = events.filter((event) => event.type === "assistant").flatMap((event) => event.message.content).filter((part) => part.type === "tool_use");
     const start = events.find((event) => event.subtype === "init");
     appendFileSync(out, JSON.stringify({
-      suite: "swe", task: task.id, repo, order: index + 1, arm, pair: seed, passed: check.accepted ? 1 : 0, of: 1, cost: last.total_cost_usd + overhead, overhead, ...tokens,
+      suite: "swe", task: task.id, repo, order: index + 1, arm, pair: seed, ...(SHARDS > 1 && { shard }), passed: check.accepted ? 1 : 0, of: 1, cost: last.total_cost_usd + overhead, overhead, ...tokens,
       tokens: Object.values(tokens).reduce((a, b) => a + b), seconds, turns: last.num_turns, calls: Object.fromEntries(Object.entries(Object.groupBy(calls, (call) => call.name)).map(([key, list]) => [key, list.length])),
       models: Object.keys(last.modelUsage ?? {}), claude: start?.claude_code_version, tools: start?.tools?.length, denied: record?.untool_applied?.length, facts: record?.injected_chars, failed: check.why,
     }) + "\n");
@@ -140,5 +143,5 @@ async function stream({ arm, repo, seed }) {
 }
 const ledger = (te) => (existsSync(te) ? readdirSync(te, { recursive: true }).filter((file) => basename(file) === "ledger.jsonl").flatMap((file) => lines(join(te, file))) : []);
 
-const queue = Array.from({ length: Number(values.seeds) }, (_, seed) => values.repos.split(",").flatMap((repo) => arms.map((arm) => ({ arm, repo, seed: seed + 1 })))).flat();
+const queue = Array.from({ length: Number(values.seeds) }, (_, seed) => values.repos.split(",").flatMap((repo) => arms.flatMap((arm) => Array.from({ length: SHARDS }, (_, shard) => ({ arm, repo, seed: seed + 1, shard }))))).flat();
 await Promise.all(Array.from({ length: Number(values.jobs) }, async () => { while (queue.length) await stream(queue.shift()); }));

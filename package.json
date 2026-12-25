@@ -1,6 +1,6 @@
 {
   "name": "ccthrift",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Claude Code cost settings, each one measured. One command applies what held up, one command undoes it.",
   "type": "module",
   "bin": { "ccthrift": "ccthrift.mjs" },

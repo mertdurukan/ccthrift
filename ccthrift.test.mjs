@@ -22,7 +22,7 @@ function setup(settings, commands = ["rtk", "claude"]) {
   return { dir, file, run, read: () => JSON.parse(readFileSync(file, "utf8")) };
 }
 
-const EVERYTHING = ["--with", "raretools,bundledskills,cache5m,memory,skills,subagents,suggestions,rtk,ponytail"];
+const EVERYTHING = ["--with", "cache5m,memory,skills,subagents,suggestions,rtk,ponytail"];
 
 const MINE = {
   model: "opus",
@@ -73,13 +73,16 @@ test("a plugin and hook the user already had are neither added nor removed", () 
 test("the default is the proven settings only", () => {
   const { run, read, dir } = setup({});
   run();
-  assert.deepEqual(read(), { outputStyle: "Concise" });
+  const { permissions, ...rest } = read();
+  assert.deepEqual(rest, { outputStyle: "Concise", env: { CLAUDE_CODE_DISABLE_BUNDLED_SKILLS: "1" } });
+  assert.equal(permissions.deny.length, 20);
+  for (const tool of ["Agent", "Task", "Skill", "WebSearch", "WebFetch", "Bash"]) assert.ok(!permissions.deny.includes(tool));
   assert.equal(existsSync(join(dir, "calls")) && /install/.test(readFileSync(join(dir, "calls"), "utf8")), false);
 });
 
 test("--keep leaves the named methods alone, missing tools are skipped", () => {
   const { run, read } = setup(undefined, []);
-  const { stdout } = run("--keep", "concise", "--with", "memory,rtk,ponytail");
+  const { stdout } = run("--keep", "concise,raretools,bundledskills", "--with", "memory,rtk,ponytail");
   assert.match(stdout, /skipped {2}rtk/);
   assert.match(stdout, /skipped {2}ponytail/);
   assert.deepEqual(Object.keys(read()), ["env"]);

@@ -1,27 +1,58 @@
 # ccthrift
 
-Which Claude Code settings really lower the cost? I measured ten of them on real Django bugs. Most saved nothing. One command applies what held up, one command undoes it, and every run is in this repo.
+Which Claude Code settings really lower the cost? I measured them on real Django and SymPy bugs, judged by hidden tests. Many popular ones saved nothing. One command applies what held up, one command undoes it, and every run is in this repo.
 
 ```bash
 npx --allow-git=all github:mertdurukan/ccthrift
 ```
 
-This turns on one setting: the built-in `Concise` answer style.
+This turns on three settings: the built-in `Concise` answer style, 20 rarely used tools off, and Claude Code's bundled skills off.
 
-| Work | Cost with ccthrift | 95% interval | Matched runs |
+**You give up** artifacts, scheduled tasks, `/loop`, worktree switching, workflows, notebook edits, background monitors, messages to running subagents, and most built-in skills such as `/code-review` and `/simplify`. Subagents, web tools, memory and your own skills stay. If you need any of these, [keep it](#options).
+
+## Against TokenEconomizer
+
+94 SWE-bench tasks, one session each, oldest issue first in the same folder. This is how the [TokenEconomizer](https://github.com/microsoft/TokenEconomizer) paper measures. Cost against stock Claude Code:
+
+| Setup | Cost | 95% interval | Django (36) | SymPy (58) | Solved |
+|---|---|---|---|---|---|
+| **ccthrift** | **−39%** | −42% to −36% | −39% | −39% | 69 of 94 |
+| Strictest settings (`max`) | −38% | −42% to −34% | −43% | −35% | 71 of 94 |
+| TokenEconomizer | +3% | −3% to +9% | +1% | +4% | 69 of 94 |
+| Stock | – | – | – | – | 73 of 94 |
+
+**Does it solve fewer tasks?** I repeated stock and ccthrift to find out. In the second round both solved 69 of 94. Over both rounds stock solved 142 of 188 and ccthrift 138: a difference of −2 points, with an interval from −5 to +1. A small loss is possible; these runs cannot rule it out.
+
+With the 5-minute cache price that API keys get, recomputed from the same runs, ccthrift is at −41% and TokenEconomizer at 0%.
+
+This does not disprove the paper, which reports −24% with Sonnet 5 and −31% with Opus 4.8. I used a newer model, two repositories, one round for TokenEconomizer, and Claude Code 2.1.358, while TokenEconomizer lists support up to 2.1.329. Its pruning did run here. I set its one-hour wait before pruning to zero, because the sessions ran back to back.
+
+`max` also turns off subagents, all skills, web tools, memory and the git instructions. It saved no more than the default, so ccthrift does not offer it.
+
+## Only shorter answers
+
+If you want to give up nothing but long answers:
+
+```bash
+npx --allow-git=all github:mertdurukan/ccthrift --keep raretools,bundledskills
+```
+
+| Work | Cost with `concise` alone | 95% interval | Matched runs |
 |---|---|---|---|
 | Django bugs, one session each | **−13%** | −18% to −8% | 50 |
 | Ten Django bugs in one long session | −10% | −26% to +7% | 3 |
 | Four bugs with six-minute breaks | −12% | −26% to +1% | 4 |
 | Three small projects | −4% | −7% to −1% | 30 |
 
-It solved as many tasks as stock Claude Code in every row. The long-session and break rows have few runs, so their intervals include zero.
+It solved as many tasks as stock Claude Code in every row. The long-session and break rows have few runs, so their intervals include zero. I have not measured the full default in long sessions, with breaks, or on small projects.
 
 ## If you work without breaks
 
 ```bash
 npx --allow-git=all github:mertdurukan/ccthrift --with cache5m,memory
 ```
+
+Measured with `concise`, before the other two defaults were added:
 
 | Work | Cost | 95% interval | Matched runs |
 |---|---|---|---|
@@ -84,8 +115,8 @@ So write in your own language. Asking Claude to work in English in between made 
 | Name | On by default | Change | What you give up |
 |---|---|---|---|
 | `concise` | yes | `outputStyle: "Concise"` | longer answers |
-| `raretools` | no | denies 20 rarely used tools | artifacts, scheduled tasks, `/loop`, worktree switching, workflows, notebook edits, background monitors, messages to running subagents |
-| `bundledskills` | no | `CLAUDE_CODE_DISABLE_BUNDLED_SKILLS=1` | most built-in skills, such as `/code-review` and `/simplify`; your own skills stay |
+| `raretools` | yes | denies 20 rarely used tools | artifacts, scheduled tasks, `/loop`, worktree switching, workflows, notebook edits, background monitors, messages to running subagents |
+| `bundledskills` | yes | `CLAUDE_CODE_DISABLE_BUNDLED_SKILLS=1` | most built-in skills, such as `/code-review` and `/simplify`; your own skills stay |
 | `cache5m` | no | `CLAUDE_CODE_PROMPT_CACHE_TTL=5m` | cheap breaks, see above |
 | `memory` | no | `CLAUDE_CODE_DISABLE_AUTO_MEMORY=1` | auto memory is not loaded or written; `CLAUDE.md` still is |
 | `skills` | no | denies the `Skill` tool | Claude no longer starts skills by itself; `/skill-name` still works |
@@ -106,12 +137,16 @@ It edits only `settings.json` in your Claude Code folder and notes what it added
 
 - Each run is a real `claude -p` session on a fresh copy of the project. Hidden tests judge the result; Claude never sees them. For Django these are the tests of the real fix, on ten bugs fixed after 20 October 2026.
 - Every setup runs next to a stock run of the same task. The percentage is the mean of those pairs, with a bootstrap interval.
-- 633 runs on 24 and 25 December 2026, `claude-sonnet-5-6`, Claude Code 2.1.358, on a subscription. At list price they come to $152. On a subscription, cost stands for usage, not money.
+- The default was chosen on ten Django bugs ([screen-tools.ndjson](bench/screen-tools.ndjson)) and then tested on the 94 SWE-bench tasks. Six of the first 100 tasks were dropped because the reference fix did not pass here.
+- 1,297 runs on 24 and 25 December 2026, `claude-sonnet-5-6`, Claude Code 2.1.358, on a subscription. At list price they come to $253. On a subscription, cost stands for usage, not money.
 
 **Limits**
 
-- One model and two kinds of project. Your work may differ.
-- `concise` was picked from the single-setting test and then measured again in new runs; the first table shows only the new runs.
+- One model; Django, SymPy and three small projects. Your work may differ.
+- The SWE-bench costs come from the first round only (`"pair":1`). Most of the second SymPy round ran in parallel folders, so I use that round only to count solved tasks.
+- Web tools were off in every SWE-bench setup, stock included.
+- SWE-bench issues are public and old; the model may have seen their fixes. That is the same for every setup.
+- `concise` was picked from the single-setting test and then measured again in new runs; its table shows only the new runs.
 - One Django bug (`xor-joins`) was never solved in any setup.
 - I do not report time: up to 14 sessions ran at once.
 - An earlier round on Claude Code 2.1.206 ([runs.ndjson](bench/runs.ndjson)) gave the small-project bundle 37%. The newer version gives 23%, so expect these numbers to move with releases.
@@ -142,7 +177,9 @@ node bench/report.mjs my-runs.ndjson
 | Long session | [session.ndjson](bench/session.ndjson), [final-session.ndjson](bench/final-session.ndjson) |
 | Session with breaks | [breaks.ndjson](bench/breaks.ndjson), [final-breaks.ndjson](bench/final-breaks.ndjson) |
 | Language | [language.ndjson](bench/language.ndjson), token counts: `node bench/language.mjs` |
-| Final test | [final-django.ndjson](bench/final-django.ndjson), [final-small.ndjson](bench/final-small.ndjson) |
+| Default on ten Django bugs | [screen-tools.ndjson](bench/screen-tools.ndjson) |
+| SWE-bench, against TokenEconomizer | [swe-streams.ndjson](bench/swe-streams.ndjson), run with [stream.mjs](bench/swe/stream.mjs) after [setup.py](bench/swe/setup.py) |
+| Final test of `concise` | [final-django.ndjson](bench/final-django.ndjson), [final-small.ndjson](bench/final-small.ndjson) |
 
 All setups are in [bench/arms.mjs](bench/arms.mjs). Measured a setting I missed, or got another result? Open an issue with your `.ndjson` file.
 
