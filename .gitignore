@@ -3,3 +3,4 @@ bench/raw/
 bench/pilot.ndjson
 bench/pilot*.ndjson
 bench/pilot-table.txt
+.DS_Store
