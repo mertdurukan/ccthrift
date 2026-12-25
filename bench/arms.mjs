@@ -1,5 +1,5 @@
 // Every setup the benchmark can compare. `stock` is Claude Code as it ships; each other one changes only what is written here.
-import { apply, METHODS } from "../ccthrift.mjs";
+import { apply, METHODS } from "../halftoken.mjs";
 
 const methods = (...names) => {
   const settings = {};

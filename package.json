@@ -1,12 +1,12 @@
 {
-  "name": "ccthrift",
-  "version": "0.3.0",
+  "name": "halftoken",
+  "version": "0.4.0",
   "description": "Claude Code cost settings, each one measured. One command applies what held up, one command undoes it.",
   "type": "module",
-  "bin": { "ccthrift": "ccthrift.mjs" },
-  "files": ["ccthrift.mjs"],
-  "scripts": { "test": "node --test ccthrift.test.mjs" },
+  "bin": { "halftoken": "halftoken.mjs" },
+  "files": ["halftoken.mjs"],
+  "scripts": { "test": "node --test halftoken.test.mjs" },
   "engines": { "node": ">=20" },
-  "repository": "github:mertdurukan/ccthrift",
+  "repository": "github:mertdurukan/halftoken",
   "license": "MIT"
 }

@@ -81,7 +81,8 @@ const claude = (...args) => spawnSync("claude", ["plugin", ...args], { encoding:
 function main(argv) {
   const dir = process.env.CLAUDE_CONFIG_DIR ?? join(homedir(), ".claude");
   const file = join(dir, "settings.json");
-  const record = join(dir, "ccthrift.json");
+  const old = join(dir, "ccthrift.json"); // the name until 0.3.0; its changes can still be undone
+  const record = existsSync(old) ? old : join(dir, "halftoken.json");
   const load = () => {
     if (!existsSync(file)) return {};
     try { return JSON.parse(readFileSync(file, "utf8")); }
@@ -90,8 +91,8 @@ function main(argv) {
   const save = (settings) => {
     mkdirSync(dir, { recursive: true });
     const target = existsSync(file) ? realpathSync(file) : file; // settings.json is often a dotfiles symlink
-    writeFileSync(`${target}.ccthrift-tmp`, JSON.stringify(settings, null, 2) + "\n", { mode: 0o600 });
-    renameSync(`${target}.ccthrift-tmp`, target);
+    writeFileSync(`${target}.halftoken-tmp`, JSON.stringify(settings, null, 2) + "\n", { mode: 0o600 });
+    renameSync(`${target}.halftoken-tmp`, target);
   };
 
   const [command = "apply", ...rest] = argv[0]?.startsWith("--") ? ["apply", ...argv] : argv;
@@ -109,7 +110,7 @@ function main(argv) {
     return console.log("Undone. Restart Claude Code.");
   }
 
-  const usage = `Usage: ccthrift [apply] [--keep NAME,NAME] [--with NAME,NAME] | ccthrift undo\nNames: ${Object.keys(METHODS).join(", ")}`;
+  const usage = `Usage: halftoken [apply] [--keep NAME,NAME] [--with NAME,NAME] | halftoken undo\nNames: ${Object.keys(METHODS).join(", ")}`;
   const picked = { "--keep": [], "--with": [] };
   if (command !== "apply" || rest.length % 2) throw new Error(usage);
   for (let i = 0; i < rest.length; i += 2) {
@@ -117,7 +118,7 @@ function main(argv) {
     if (!picked[rest[i]] || names.some((name) => !METHODS[name])) throw new Error(usage);
     picked[rest[i]] = names;
   }
-  if (existsSync(record)) throw new Error("Already applied. Run `ccthrift undo` first to change the choice.");
+  if (existsSync(record)) throw new Error("Already applied. Run `halftoken undo` first to change the choice.");
 
   const settings = load();
   const missing = { rtk: !has("rtk"), ponytail: !has("claude") };
@@ -138,7 +139,7 @@ function main(argv) {
   for (const name of chosen) {
     console.log(missing[name] ? `skipped  ${name}: needs ${METHODS[name].needs}` : `applied  ${name}: ${METHODS[name].cost}`);
   }
-  console.log("\nRestart Claude Code. To go back: npx --allow-git=all github:mertdurukan/ccthrift undo");
+  console.log("\nRestart Claude Code. To go back: npx --allow-git=all github:mertdurukan/halftoken undo");
 }
 
 if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {

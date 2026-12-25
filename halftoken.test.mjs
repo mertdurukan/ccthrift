@@ -1,15 +1,15 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { chmodSync, existsSync, mkdtempSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdtempSync, readFileSync, renameSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
-const CLI = fileURLToPath(new URL("ccthrift.mjs", import.meta.url));
+const CLI = fileURLToPath(new URL("halftoken.mjs", import.meta.url));
 
 function setup(settings, commands = ["rtk", "claude"]) {
-  const dir = mkdtempSync(join(tmpdir(), "ccthrift-"));
+  const dir = mkdtempSync(join(tmpdir(), "halftoken-"));
   for (const name of commands) {
     writeFileSync(join(dir, name), `#!/bin/sh\necho "${name} $*" >> "${dir}/calls"\n`);
     chmodSync(join(dir, name), 0o755);
@@ -47,6 +47,15 @@ test("apply then undo gives back the user's own settings", () => {
   assert.equal(run("undo").status, 0);
   assert.deepEqual(read(), MINE);
   assert.match(readFileSync(join(dir, "calls"), "utf8"), /plugin uninstall ponytail@ponytail[^]*marketplace remove ponytail/);
+});
+
+test("undo takes back what the tool applied under its old name", () => {
+  const { run, read, dir } = setup({});
+  run();
+  renameSync(join(dir, "halftoken.json"), join(dir, "ccthrift.json"));
+  assert.equal(run().status, 1);
+  assert.equal(run("undo").status, 0);
+  assert.deepEqual(read(), {});
 });
 
 test("undo keeps what the user changed in between", () => {
@@ -92,7 +101,7 @@ test("invalid JSON, a second apply and a typo change nothing", () => {
   const broken = setup("{ nope");
   assert.equal(broken.run().status, 1);
   assert.equal(readFileSync(broken.file, "utf8"), "{ nope");
-  assert.equal(existsSync(join(broken.dir, "ccthrift.json")), false);
+  assert.equal(existsSync(join(broken.dir, "halftoken.json")), false);
   const twice = setup({});
   twice.run();
   const before = readFileSync(twice.file, "utf8");

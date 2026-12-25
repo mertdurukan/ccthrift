@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Usage: python3 bench/swe/setup.py   (needs git, patch and uv; downloads about 1 GB)
 
-Prepares the Django and SymPy streams of the TokenEconomizer paper in ~/.cache/ccthrift: clones, Python environments, issues.
+Prepares the Django and SymPy streams of the TokenEconomizer paper in ~/.cache/halftoken: clones, Python environments, issues.
 Every hidden test is run before and after the real fix on this machine. A task counts only if a listed failing test then passes.
 """
 import concurrent.futures as cf
@@ -16,7 +16,7 @@ import time
 import urllib.parse
 import urllib.request
 
-CACHE = os.environ.get("CCTHRIFT_CACHE") or os.path.expanduser("~/.cache/ccthrift")
+CACHE = os.environ.get("HALFTOKEN_CACHE") or os.path.expanduser("~/.cache/halftoken")
 TE_COMMIT = "7cdeb264383e9600445b1d86a6d5a4304a540ead"
 REPOS = {
     "django/django": ("django", "venv38", "3.8", "asgiref==3.7.2 sqlparse==0.5.5 pytz==2026.6 jinja2==3.1.6 numpy==1.24.4 Pillow==10.4.0 PyYAML==6.0.3 bcrypt==5.0.0 docutils==0.20.1 argon2-cffi==25.1.0 tblib==3.0.0 geoip2==4.8.1"),

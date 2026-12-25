@@ -1,14 +1,14 @@
-# ccthrift
+# HalfToken
 
-**Cut your Claude Code bill by 39%. One command.**
+**Less than half the tokens. 39% off your Claude Code bill. One command.**
 
-Claude Code sends over 30,000 tokens before it reads a line of your code. ccthrift cuts that by 61%.
+Claude Code sends over 30,000 tokens before it reads a line of your code. HalfToken cuts that by 61%.
 
 ```bash
-npx --allow-git=all github:mertdurukan/ccthrift
+npx --allow-git=all github:mertdurukan/halftoken
 ```
 
-- **39% cheaper** on 94 real Django and SymPy issues (95% interval 36–42%)
+- **62% fewer tokens, 39% lower cost** on 94 real Django and SymPy issues (95% interval for cost 36–42%). Most saved tokens are cheap cache reads, so cost falls less.
 - **138 vs 142** of 188 tasks solved, against stock Claude Code: within noise, a small loss is possible
 - **No proxy, no plugin, no account:** three settings, one command to undo
 - **1,297 runs**, all in this repo
@@ -23,25 +23,25 @@ The three settings: `Concise` answers, 20 rarely used tools off, bundled skills 
 
 | Setup | Cost | 95% interval | Django (36) | SymPy (58) | Solved |
 |---|---|---|---|---|---|
-| **ccthrift** | **−39%** | −42% to −36% | −39% | −39% | 69 of 94 |
+| **HalfToken** | **−39%** | −42% to −36% | −39% | −39% | 69 of 94 |
 | Strictest settings (`max`) | −38% | −42% to −34% | −43% | −35% | 71 of 94 |
 | TokenEconomizer | +3% | −3% to +9% | +1% | +4% | 69 of 94 |
 | Stock | – | – | – | – | 73 of 94 |
 
-**Does it solve fewer tasks?** I repeated stock and ccthrift to find out. In the second round both solved 69 of 94. Over both rounds stock solved 142 of 188 and ccthrift 138: a difference of −2 points, with an interval from −5 to +1. A small loss is possible; these runs cannot rule it out.
+**Does it solve fewer tasks?** I repeated stock and HalfToken to find out. In the second round both solved 69 of 94. Over both rounds stock solved 142 of 188 and HalfToken 138: a difference of −2 points, with an interval from −5 to +1. A small loss is possible; these runs cannot rule it out.
 
-With the 5-minute cache price that API keys get, recomputed from the same runs, ccthrift is at −41% and TokenEconomizer at 0%.
+With the 5-minute cache price that API keys get, recomputed from the same runs, HalfToken is at −41% and TokenEconomizer at 0%.
 
 This does not disprove the paper, which reports −24% with Sonnet 5 and −31% with Opus 4.8. I used a newer model, two repositories, one round for TokenEconomizer, and Claude Code 2.1.358, while TokenEconomizer lists support up to 2.1.329. Its pruning did run here. I set its one-hour wait before pruning to zero, because the sessions ran back to back.
 
-`max` also turns off subagents, all skills, web tools, memory and the git instructions. It saved no more than the default, so ccthrift does not offer it.
+`max` also turns off subagents, all skills, web tools, memory and the git instructions. It saved no more than the default, so HalfToken does not offer it.
 
 ## Only shorter answers
 
 If you want to give up nothing but long answers:
 
 ```bash
-npx --allow-git=all github:mertdurukan/ccthrift --keep raretools,bundledskills
+npx --allow-git=all github:mertdurukan/halftoken --keep raretools,bundledskills
 ```
 
 | Work | Cost with `concise` alone | 95% interval | Matched runs |
@@ -56,7 +56,7 @@ It solved as many tasks as stock Claude Code in every row. The long-session and 
 ## If you work without breaks
 
 ```bash
-npx --allow-git=all github:mertdurukan/ccthrift --with cache5m,memory
+npx --allow-git=all github:mertdurukan/halftoken --with cache5m,memory
 ```
 
 Measured with `concise`, before the other two defaults were added:
@@ -135,10 +135,10 @@ So write in your own language. Asking Claude to work in English in between made 
 `--with NAME,NAME` adds, `--keep NAME,NAME` leaves one alone. Go back with:
 
 ```bash
-npx --allow-git=all github:mertdurukan/ccthrift undo
+npx --allow-git=all github:mertdurukan/halftoken undo
 ```
 
-It edits only `settings.json` in your Claude Code folder and notes what it added in `ccthrift.json` next to it. Undo takes exactly that back, and the plugin if this tool installed it. npm 12 refuses to run packages from GitHub without `--allow-git=all`.
+It edits only `settings.json` in your Claude Code folder and notes what it added in `halftoken.json` next to it. Undo takes exactly that back, and the plugin if this tool installed it. npm 12 refuses to run packages from GitHub without `--allow-git=all`.
 
 ## How it was measured
 
@@ -152,7 +152,7 @@ It edits only `settings.json` in your Claude Code folder and notes what it added
 - One model; Django, SymPy and three small projects. Your work may differ.
 - The SWE-bench costs come from the first round only (`"pair":1`). Most of the second SymPy round ran in parallel folders, so I use that round only to count solved tasks.
 - Web tools were off in every SWE-bench setup, stock included.
-- The opening prompt is the first request of each first-round session, issue text included: median 35,556 tokens in stock and 13,709 with ccthrift.
+- The opening prompt is the first request of each first-round session, issue text included: median 35,556 tokens in stock and 13,709 with HalfToken.
 - SWE-bench issues are public and old; the model may have seen their fixes. That is the same for every setup.
 - `concise` was picked from the single-setting test and then measured again in new runs; its table shows only the new runs.
 - One Django bug (`xor-joins`) was never solved in any setup.
@@ -164,7 +164,7 @@ It edits only `settings.json` in your Claude Code folder and notes what it added
 This spends real usage.
 
 ```bash
-git clone https://github.com/mertdurukan/ccthrift && cd ccthrift
+git clone https://github.com/mertdurukan/halftoken && cd halftoken
 ```
 
 ```bash
@@ -190,6 +190,10 @@ node bench/report.mjs my-runs.ndjson
 | Final test of `concise` | [final-django.ndjson](bench/final-django.ndjson), [final-small.ndjson](bench/final-small.ndjson) |
 
 All setups are in [bench/arms.mjs](bench/arms.mjs). Measured a setting I missed, or got another result? Open an issue with your `.ndjson` file.
+
+## Name
+
+Until version 0.3.0 this was `ccthrift`. Old links still work, and `undo` still takes back what that version changed.
 
 ## License
 

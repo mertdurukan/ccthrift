@@ -4,7 +4,7 @@ import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 
 export const BASE = "2fff3e9f493a9c85fb8a2294358c6751575ee4bf"; // 20 October 2026
-export const CACHE = process.env.CCTHRIFT_CACHE ?? join(homedir(), ".cache/ccthrift");
+export const CACHE = process.env.HALFTOKEN_CACHE ?? join(homedir(), ".cache/halftoken");
 export const env = (repo) => ({ ...process.env, PATH: `${join(CACHE, "venv/bin")}:${process.env.PATH}`, PYTHONPATH: repo });
 
 export function patch(commit, side) {
