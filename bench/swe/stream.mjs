@@ -1,4 +1,4 @@
-// Usage: node bench/swe/stream.mjs OUT.ndjson --arms stock,slim [--repos django,sympy] [--seeds 1] [--limit 20] [--jobs 8] [--shards 1] [--te DIR] [--model claude-sonnet-5-6]
+// Usage: node bench/swe/stream.mjs OUT.ndjson --arms stock,slim [--repos django,sympy] [--seeds 1] [--limit 20] [--tasks ID,ID] [--jobs 8] [--shards 1] [--te DIR] [--model claude-sonnet-5-6]
 // The way the TokenEconomizer paper measures: SWE-bench issues of one repository, oldest first, each in its own session in the same folder,
 // so a tool that learns from earlier sessions can use what it learned. High effort, no web tools, its own model calls are part of its cost.
 // --shards N splits each stream over N folders, for setups that learn nothing between sessions; compare only pass rates there, since every folder starts with a cold cache.
@@ -8,14 +8,14 @@ import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFi
 import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
 import { parseArgs } from "node:util";
-import { ARMS } from "../arms.mjs";
+import { ARMS, install } from "../arms.mjs";
 import { CACHE } from "../django/judge.mjs";
 
 const { values, positionals: [out] } = parseArgs({
   allowPositionals: true,
   options: {
     arms: { type: "string", default: "stock" }, repos: { type: "string", default: "django,sympy" }, seeds: { type: "string", default: "1" },
-    limit: { type: "string", default: "1000" }, jobs: { type: "string", default: "8" }, shards: { type: "string", default: "1" }, te: { type: "string" }, model: { type: "string", default: "claude-sonnet-5-6" },
+    limit: { type: "string", default: "1000" }, tasks: { type: "string" }, jobs: { type: "string", default: "8" }, shards: { type: "string", default: "1" }, te: { type: "string" }, model: { type: "string", default: "claude-sonnet-5-6" },
   },
 });
 const arms = values.arms.split(",");
@@ -23,7 +23,7 @@ if (!out || arms.some((arm) => !ARMS[arm])) throw new Error("see the usage lines
 if (arms.some((arm) => ARMS[arm].te) && !existsSync(join(values.te ?? "", "plugin/.claude-plugin"))) throw new Error("--te must be a clone of microsoft/TokenEconomizer");
 const SHARDS = Number(values.shards);
 if (SHARDS > 1 && arms.some((arm) => ARMS[arm].te)) throw new Error("TokenEconomizer learns from session to session, so its stream cannot be split");
-const TASKS = JSON.parse(readFileSync(join(CACHE, "swe-tasks.json"), "utf8")).filter((task) => task.good);
+const TASKS = JSON.parse(readFileSync(join(CACHE, "swe-tasks.json"), "utf8")).filter((task) => task.good && (!values.tasks || values.tasks.split(",").includes(task.id)));
 const STATE = join(CACHE, "streams", basename(out, ".ndjson"));
 const raw = join(import.meta.dirname, "../raw", basename(out, ".ndjson"));
 mkdirSync(raw, { recursive: true });
@@ -93,6 +93,7 @@ async function stream({ arm, repo, seed, shard }) {
   const te = ARMS[arm].te && join(STATE, name, "te");
   mkdirSync(dir, { recursive: true });
   if (!existsSync(join(dir, ".git"))) git(dir, "init", "-q");
+  install(dir, ARMS[arm].files);
   // A claude on the PATH of the same version, for the model calls that a plugin makes itself.
   const bin = join(STATE, name, "bin");
   mkdirSync(bin, { recursive: true });
@@ -108,7 +109,7 @@ async function stream({ arm, repo, seed, shard }) {
     const env = { ...environment(task, dir), ...extra };
     env.PATH = `${bin}:${env.PATH}`;
     if (te && !existsSync(join(te, "hosts/claude/catalog.json"))) spawnSync(join(values.te, "plugin/scripts/te"), ["--host", "claude", "toolprune", "refresh-catalog"], { cwd: dir, env });
-    const args = ["-p", "--model", values.model, "--effort", "high", "--max-turns", "80", "--output-format", "stream-json", "--verbose", "--setting-sources", "local", "--strict-mcp-config",
+    const args = ["-p", "--model", values.model, "--effort", "high", "--max-turns", "80", "--output-format", "stream-json", "--verbose", "--setting-sources", ARMS[arm].files ? "project,local" : "local", "--strict-mcp-config",
       "--settings", JSON.stringify(ARMS[arm].settings), "--disallowed-tools", "WebSearch,WebFetch", "--allowedTools", "Bash", "Read", "Edit", "Write", "Glob", "Grep", "Agent", "Task", "Skill"];
     if (te) args.push("--plugin-dir", join(values.te, "plugin"));
     const started = Date.now();

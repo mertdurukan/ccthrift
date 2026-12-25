@@ -11,7 +11,7 @@ import { appendFileSync, constants, cpSync, existsSync, mkdirSync, mkdtempSync, 
 import { homedir, tmpdir } from "node:os";
 import { basename, join } from "node:path";
 import { parseArgs } from "node:util";
-import { ARMS } from "./arms.mjs";
+import { ARMS, install } from "./arms.mjs";
 import { REPORTS } from "./django/reports.mjs";
 import { CACHE, env as djangoEnv, judge } from "./django/judge.mjs";
 
@@ -96,9 +96,10 @@ async function attempt({ task, arm, pair }) {
       spawnSync("git", args, { cwd: repo });
     }
   }
+  install(repo, ARMS[arm].files);
   const prompts = task.prompts(ARMS[arm]);
   const args = ["-p", "--model", values.model, "--input-format", "stream-json", "--output-format", "stream-json", "--verbose",
-    "--setting-sources", "", "--strict-mcp-config", "--settings", JSON.stringify(ARMS[arm].settings),
+    "--setting-sources", ARMS[arm].files ? "project" : "", "--strict-mcp-config", "--settings", JSON.stringify(ARMS[arm].settings),
     "--allowedTools", "Bash", "Read", "Edit", "Write", "Glob", "Grep", "Agent", "Task", "Skill"];
   if (ARMS[arm].ponytail) args.push("--plugin-dir", values.ponytail);
   const started = Date.now();
