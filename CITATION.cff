@@ -1,0 +1,12 @@
+cff-version: 1.2.0
+message: "If you use HalfToken or its measurements, please cite it as below."
+type: software
+title: HalfToken
+abstract: "Applies and undoes Claude Code settings that lower cost, with the benchmark behind them."
+authors:
+  - given-names: Mert
+    family-names: Durukan
+version: 0.4.1
+date-released: 2026-12-25
+license: MIT
+repository-code: "https://github.com/mertdurukan/halftoken"
