@@ -144,6 +144,21 @@ To try it by hand with HalfToken installed:
 claude --model claude-haiku-5-5 --effort high
 ```
 
+## What about Codex?
+
+I tried the same idea on Codex 0.174.0 with `gpt-6.2-sol`: the ten Django bugs, two runs each. HalfToken does not support Codex; this test was to see whether it should.
+
+| Setup | First request | Cost | 95% interval | Solved |
+|---|---|---|---|---|
+| Codex without account plugins (baseline) | 16K tokens | – | – | 18 of 20 |
+| Unused features and skills off | 14.2K | +4% | −10% to +20% | 18 of 20 |
+| The same, plus web search off and short answers | 11.8K | −4% | −13% to +6% | 18 of 20 |
+| With the 20 plugins of my ChatGPT account | 25.4K | **+54%** | +41% to +66% | 18 of 20 |
+
+- **Trimming Codex itself showed no clear saving.** It already starts at half the size of Claude Code.
+- **Plugins are what costs.** Codex loads the ones from your ChatGPT account by itself, also in a folder where you never set it up. If you don't need them there, `codex --disable plugins --disable apps` leaves them out.
+- This is one account and ten bugs, and a [ten-bug result has misled me before](small-tests.md). It is not confirmed on other tasks. Cost is list price; 80 runs on 26 December 2026, not counted in the totals below.
+
 ## Does your language matter?
 
 Text in other languages takes more tokens. The same bug report:
@@ -225,6 +240,7 @@ node bench/report.mjs my-runs.ndjson
 | My own answer style | [screen-style.ndjson](../bench/screen-style.ndjson) |
 | Haiku subagents | [screen-agents.ndjson](../bench/screen-agents.ndjson), [swe-builder.ndjson](../bench/swe-builder.ndjson) |
 | Cheap first attempts, and HalfToken on the same days | [swe-cheap.ndjson](../bench/swe-cheap.ndjson), [swe-control.ndjson](../bench/swe-control.ndjson), result: `node bench/swe/escalate.mjs` |
+| Codex | [screen-codex.ndjson](../bench/screen-codex.ndjson), run with [codex.mjs](../bench/codex.mjs) |
 | Single settings on Django | [screen-django.ndjson](../bench/screen-django.ndjson) |
 | Long session | [session.ndjson](../bench/session.ndjson), [final-session.ndjson](../bench/final-session.ndjson) |
 | Session with breaks | [breaks.ndjson](../bench/breaks.ndjson), [final-breaks.ndjson](../bench/final-breaks.ndjson) |
