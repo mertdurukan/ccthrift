@@ -65,7 +65,9 @@ Every run is a real Claude Code session, judged by hidden tests. No MCP servers,
 
 **Against [TokenEconomizer](https://github.com/microsoft/TokenEconomizer)?** On the same 94 tasks it came out at +3% cost (−3% to +9%) and −26% tokens, and solved 69, as HalfToken did. <sub>One round on Claude Code 2.1.358 (it lists support up to 2.1.329), with its one-hour wait before pruning set to zero. By total spend it was 1% below stock.</sub>
 
-**What did not clearly save anything?** Lower effort, capped output, RTK and Ponytail, [among others](docs/BENCHMARKS.md#each-setting-on-its-own). 2,379 runs, all in this repo: [method, limits and every table →](docs/BENCHMARKS.md)
+**Can it go lower?** If your tests tell you when a fix failed, start on Haiku 5.5 and rerun only the failures on Sonnet: [another 54% off in the best case](docs/BENCHMARKS.md#cheap-first-then-rerun-what-fails), with as many tasks solved in one round. It is not in HalfToken, because equal quality is not proven.
+
+**What did not clearly save anything?** Lower effort, capped output, RTK and Ponytail, [among others](docs/BENCHMARKS.md#each-setting-on-its-own). 2,791 runs, all in this repo: [method, limits and every table →](docs/BENCHMARKS.md) · [How a 22% saving vanished →](docs/small-tests.md)
 
 ## What you give up
 

@@ -112,15 +112,37 @@ Tried on top of the default, on the same ten bugs, three runs each, against the 
 | A Haiku subagent finds the code | −11% | −19% to −2% | 27 of 30, default 26 |
 | A Haiku subagent makes the fix, Sonnet reviews it | −22% | −30% to −12% | 27 of 30, default 26 |
 
-The last one looked like a winner, so I ran it on the SWE-bench tasks next to HalfToken and stock. It did not hold up:
+The last one looked like a winner ([the story](small-tests.md)), so I ran it on the SWE-bench tasks next to HalfToken and stock. It did not hold up:
 
-| Setup, 62 SWE-bench tasks | Cost against stock | 95% interval | Tokens per task | Solved |
+| Setup, 73 SWE-bench tasks | Cost against stock | 95% interval | Tokens per task | Solved |
 |---|---|---|---|---|
-| HalfToken | −40% | −43% to −36% | 100K | 54 of 62 |
-| HalfToken with the Haiku subagent | −30% | −37% to −23% | 510K | 53 of 62 |
-| Stock | – | – | 247K | 54 of 62 |
+| HalfToken | −40% | −43% to −36% | 113K | 60 of 73 |
+| HalfToken with the Haiku subagent | −31% | −38% to −23% | 558K | 58 of 73 |
+| Stock | – | – | 296K | 60 of 73 |
 
-The subagent made HalfToken 20% more expensive (+9% to +32%) and took about three times as long per task, so it is not in it. I stopped this test once that was clear, after 225 of 282 runs; the table holds the tasks that every setup had finished, which leaves out most of the slow SymPy ones.
+The 22% was gone. Per task, the subagent made HalfToken 18% more expensive on average (+7% to +30%). In total spend the difference was +2% (−11% to +15%), because it cost more on cheap tasks and not on expensive ones. It also took about three times as long, so it is not in HalfToken. The test ended at 73 of 94 tasks, when three subagent sessions ran into the 30-minute limit; the missing 21 are all SymPy.
+
+## Cheap first, then rerun what fails
+
+Start each task on a cheaper setup and give HalfToken with Sonnet 5.6 a second try only where the first attempt failed. 94 SWE-bench tasks, one run each, against one HalfToken run on Sonnet:
+
+| First attempt | Alone: cost, solved | Reruns | Cost with reruns | 95% interval | Solved with reruns |
+|---|---|---|---|---|---|
+| **Haiku 5.5, high effort** | −91%, 67 of 94 | 27 | **−54%** | −67% to −40% | 70 of 94 |
+| Haiku 5.5, medium effort | −95%, 59 of 94 | 35 | −47% | −60% to −34% | 69 of 94 |
+| Sonnet 5.6, low effort | −25%, 69 of 94 | 25 | +11% | −3% to +26% | 72 of 94 |
+| One HalfToken run | –, 70 of 94 | – | – | – | – |
+
+- **This is the best case.** Hidden tests decided what failed. With your own tests a bad fix can slip through, and without tests you cannot tell what to rerun.
+- **It is not proven to solve as many.** Before the runs I set a rule: cheaper, and the interval for solved tasks not below −5 points. Haiku at high effort solved the same number, but its interval is −5.3 to +5.3. That misses the rule by a hair, so HalfToken does not offer it.
+- The reruns were not run as a chain. Their cost and result come from the first round of [swe-streams.ndjson](../bench/swe-streams.ndjson); [escalate.mjs](../bench/swe/escalate.mjs) does the sum.
+- The dollar gap is mostly price: Haiku 5.5 costs $0.10 per million input tokens and Sonnet 5.6 $2. On a subscription I have not measured how much of your limit it saves.
+
+To try it by hand with HalfToken installed:
+
+```bash
+claude --model claude-haiku-5-5 --effort high
+```
 
 ## Does your language matter?
 
@@ -150,11 +172,11 @@ So write in your own language. Asking Claude to work in English in between made 
 - Each run is a real `claude -p` session on a fresh copy of the project. Hidden tests judge the result; Claude never sees them. For Django these are the tests of the real fix, on ten bugs fixed after 20 October 2026.
 - Every setup runs next to a stock run of the same task. The percentage is the mean of those pairs, with a bootstrap interval.
 - The default was chosen on ten Django bugs ([screen-tools.ndjson](../bench/screen-tools.ndjson)) and then tested on the 94 SWE-bench tasks. Six of the first 100 tasks were dropped because the reference fix did not pass here.
-- 2,379 runs on 24 and 25 December 2026, 187 of them on `claude-opus-5-6` and the rest on `claude-sonnet-5-6`, Claude Code 2.1.358, on a subscription. At list price they come to $480. On a subscription, cost stands for usage, not money.
+- 2,791 runs from 24 to 26 December 2026: 187 on `claude-opus-5-6`, 188 on `claude-haiku-5-5` and the rest on `claude-sonnet-5-6`, 133 of those with Haiku subagents. All on Claude Code 2.1.358, on a subscription. At list price they come to $508. On a subscription, cost stands for usage, not money.
 
 **Limits**
 
-- Sonnet 5.6 for everything, Opus 5.6 for one SWE-bench round; Django, SymPy and three small JavaScript projects. Your work may differ.
+- Sonnet 5.6 for almost everything, Opus 5.6 and Haiku 5.5 only on SWE-bench tasks; Django, SymPy and three small JavaScript projects. Your work may differ.
 - The Sonnet SWE-bench costs come from the first round only (`"pair":1`). Most of the second SymPy round ran in parallel folders, so I use that round only to count solved tasks.
 - Web tools were off in every SWE-bench setup, stock included.
 - The 31.8K and 11K tokens in the README are what `/context` shows in an empty folder ([stock](../bench/context/stock.md), [HalfToken](../bench/context/halftoken.md)). In the first SWE-bench round the first request, issue text included, had a median of 35,556 tokens in stock and 13,709 with HalfToken.
@@ -202,6 +224,7 @@ node bench/report.mjs my-runs.ndjson
 |---|---|
 | My own answer style | [screen-style.ndjson](../bench/screen-style.ndjson) |
 | Haiku subagents | [screen-agents.ndjson](../bench/screen-agents.ndjson), [swe-builder.ndjson](../bench/swe-builder.ndjson) |
+| Cheap first attempts, and HalfToken on the same days | [swe-cheap.ndjson](../bench/swe-cheap.ndjson), [swe-control.ndjson](../bench/swe-control.ndjson), result: `node bench/swe/escalate.mjs` |
 | Single settings on Django | [screen-django.ndjson](../bench/screen-django.ndjson) |
 | Long session | [session.ndjson](../bench/session.ndjson), [final-session.ndjson](../bench/final-session.ndjson) |
 | Session with breaks | [breaks.ndjson](../bench/breaks.ndjson), [final-breaks.ndjson](../bench/final-breaks.ndjson) |
